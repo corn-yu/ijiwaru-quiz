@@ -67,7 +67,6 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 
 /* エンディング */
 .dawn{--sun:#bde6ff;--ray:#d8f1ff}.ruin{--sun:#22040a;--ray:#2e060d}
-.dark-btn{background:var(--ink);color:#fff}
 #best{white-space:pre-line}#album{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#album .btn{margin:0}
 #scene>header{grid-template-columns:44px minmax(0,1fr)}
 .act{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:14px}
@@ -89,6 +88,17 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 .paper{border:3px double var(--ink);margin-top:16px;padding:14px 10px;background:#fffbe8;font-size:15px}.paper b{font:400 27px/1.3 var(--title)}.paper dd{font-size:21px}.paper dl{margin-block:10px}
 .confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}.confetti i{position:absolute;top:-24px;width:10px;height:16px;animation:fall 5s linear infinite}
 @keyframes fall{to{transform:translateY(calc(100vh + 40px)) rotate(700deg)}}
+
+/* 悪魔の事件 */
+.scar{position:fixed;inset:0;z-index:-1;pointer-events:none}.scar svg{width:100%;height:100%}.scar path{fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:bevel}
+.raid-fist{position:fixed;z-index:15;pointer-events:none;transform:translateY(-120vh)}.raid-fist::before{content:"";position:absolute;left:22%;right:22%;bottom:99%;height:100vh;background:linear-gradient(90deg,#7a0815 58%,#4b0510 58%);border:solid #120306;border-width:0 6px}
+.raid-fist svg{display:block;width:100%;height:auto}
+.btn.aim{outline:5px dashed var(--red);outline-offset:3px}.btn.flat{transform:scale(1.03,.28);opacity:.75;transition:transform .08s}
+.grim{--sun:#c9780c;--ray:#b0660a}
+.broken>header .bar{transform:rotate(7deg);transform-origin:0 50%}.broken .slot{transform:rotate(-3deg)}
+.broken #box .btn:not(.flat){transform-origin:4% 20%;transform:rotate(3.5deg)}.broken #box .btn:nth-child(even):not(.flat){transform-origin:96% 20%;transform:rotate(-3deg)}
+
+.fallen{transform:rotate(14deg) translate(8%,60%)!important;transition:transform .25s ease-in}
 
 /* じゃま */
 .stage.flip .slot,.stage.flip #box{transform:rotate(180deg)}

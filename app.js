@@ -173,7 +173,7 @@ const stages = [
     hint: '一つずつ、本当に食べられるか考えて。', why: 'フライパンもジーパンもカビたパンも、食べちゃだめ。',
     play: choices(['フライパン', 'ジーパン', 'カビだらけのパン', 'この上のぜんぶ'], { keep: 1, right: 3 }) },
   { q: 'このクイズ、<br>おもしろいよね?', say: '正直に答えていいよ。', no: 'ふーん。じゃあ、もう一回。',
-    hint: 'しつこく追いかけると、いつかつかれる。', why: 'そんなに「はい」が押したかったんだ。うれしい。',
+    hint: 'しつこく追いかけると、いつかつかれる。', why: 'そんなに「はい」が押したかったんだ。うれしい。', forced: true,
     play() {
       let n = 0; const d = document.createElement('div'); d.className = 'field'; box.append(d);
       const spots = [[6, 4], [58, 74], [4, 72], [56, 2], [30, 74], [32, 2]];
@@ -540,22 +540,21 @@ const twists = {
 const stageEl = document.querySelector('.stage');
 
 /* ---------- 進行 ---------- */
-const MAX = Quiz.MAX, REBEL = 100, SIZE = 20; // 20問で1ステージ
+const MAX = Quiz.MAX, SIZE = 20; // 20問で1ステージ
 const stageAt = i => { if (i < stages.length) return stages[i]; const s = Quiz.make(i + 1); return { ...s, play: () => kinds[s.kind](s) }; };
 let run = { i: 0, miss: 0, ms: 0 }, cur = null, live = false, t0 = 0, after = null, openedAt = 0, result = null, stumbled = false, hintedAt = 0;
 
 const show = id => { for (const s of ['home', 'game', 'end', 'scene']) $(s).hidden = s !== id; scrollTo(0, 0); };
 const tick = () => { if (t0) run.ms += performance.now() - t0; t0 = 0; };
-const leave = () => { stopTimers(); live = false; tick(); };
+const leave = () => { stopTimers(); raids.clear(); live = false; tick(); };
 const keep = () => save({ run: { ...run } });
 
 function home() {
   leave(); show('home');
-  $('heroDevil').innerHTML = devil('grin');
+  $('heroDevil').innerHTML = devil(raids.kind() ? 'happy' : 'grin'); $('rethink').hidden = !raids.canRethink();
   const r = saved.run;
   $('start').textContent = r ? `第${r.i + 1}問からつづける` : 'はじめる';
-  $('best').textContent = doneCount ? `クリア ${doneCount} / ${MAX}問\n連続ノーミス最高 ${saved.bestStreak || 0}問${doneCount < REBEL ? `\nあと${REBEL - doneCount}問で、なにかが起きる…` : ''}` : '';
-  $('rebel').hidden = doneCount < REBEL;
+  $('best').textContent = doneCount ? `クリア ${doneCount} / ${MAX}問\n連続ノーミス最高 ${saved.bestStreak || 0}問` : '';
   const gap = firstGap(); $('gap').hidden = gap < 0 || !r || gap >= r.i; $('gap').textContent = `とばした第${gap + 1}問へ`;
   $('album').innerHTML = '';
   for (const [k, name] of [['cheat', 'ズルEND'], ['rebel', '反逆END'], ['clear', '全クリEND']]) if (saved.ends?.[k]) button(name, 'btn small', () => { show('scene'); endings.play(k); }, $('album'));
@@ -563,21 +562,32 @@ function home() {
   $('sound').textContent = soundOn ? '音 オン' : '音 オフ';
   $('sound').setAttribute('aria-pressed', soundOn);
 }
-function open(i) { run.i = i; stumbled = false; hintedAt = 0; cur = stageAt(i); keep(); play(); }
+// 反逆の問題。99999問のうちの1問として数える。中身は raids.js
+const rebelAsk = a => ({ ...a, hint: 'ヒント。「はい」を押せ。', why: 'いい子だね。これからは、やさしくするよ。', rebel: true,
+  play() {
+    button('はい', 'btn', () => ok());
+    button('いいえ', 'btn', () => {
+      sfx.tap(); live = false; tick();
+      const pass = (title, text) => { setDone(run.i); saveDone(); save({ total: (saved.total || 0) + 1 }); leave(); $('game').hidden = false; advance('angry', title, text); };
+      raids.refuse(pass, (brief, won) => { leave(); brief ? endings.skirmish(() => { won(); pass('まだ立つのか。', '次で、決着をつける。'); }) : (beaten = won, endings.revolt()); });
+    });
+  } });
+function open(i) { if (i !== run.i || !cur || !live) raids.cool(); run.i = i; stumbled = false; hintedAt = 0; cur = i >= stages.length && i + 1 < MAX && raids.ask() ? rebelAsk(raids.ask()) : stageAt(i); keep(); play(); }
 function play() {
   stopTimers();
   show('game');
   box.className = ''; box.innerHTML = ''; $('behind').innerHTML = ''; stageEl.className = 'stage';
   q.className = ''; q.style.transform = ''; q.onpointerdown = q.onpointermove = q.onpointerup = q.onpointercancel = null;
   q.innerHTML = `<div>${cur.q}</div>`;
-  $('devil').innerHTML = devil('grin');
+  $('devil').innerHTML = devil(cur.rebel && !raids.kind() ? 'grin' : raids.mood());
   $('num').textContent = cur.fake ? 'おわり' : `第${run.i + 1}問`;
   $('bar').style.width = (cur.fake ? 100 : run.i % SIZE / SIZE * 100) + '%';
   $('hint').textContent = hintedAt ? '降参して次へ' : 'ヒントをもらう';
-  say(cur.say);
+  say(cur.rebel || cur.tw || run.i < stages.length ? cur.say : raids.say(cur.say, run.i));
   live = true; hidden = false; t0 = performance.now();
   cur.play();
   if (cur.tw) twists[cur.tw]();
+  raids.begin(cur, cur.rebel || cur.kind === 'choice' && !cur.tw && run.i >= stages.length);
   if (hintedAt) say(hintText());
   later(checkHidden, 500);
 }
@@ -612,16 +622,16 @@ function ok(text) {
   leave(); sfx.ok();
   const streak = stumbled ? 0 : (saved.streak || 0) + 1;
   save({ total: (saved.total || 0) + 1, streak, bestStreak: Math.max(streak, saved.bestStreak || 0) });
-  setDone(run.i); saveDone();
+  setDone(run.i); saveDone(); if (cur.rebel) raids.obey(); if (cur.kind === 'dodge' || cur.forced) raids.please();
   const finale = doneCount === MAX ? !saved.ends?.clear && 'clear' : run.i === MAX - 1 && 'cheat';
-  advance('shock', '正解!', text || cur.why, finale);
+  advance(raids.kind() ? 'happy' : 'shock', '正解!', text || cur.why, finale);
 }
 function slip() { leave(); run.miss++; stumbled = true; save({ streak: 0 }); keep(); sfx.ng(); }
 function ng(text) {
   if (!live) return;
   slip();
   try { navigator.vibrate?.(120); } catch {}
-  sheet('laugh', 'はずれ!', text || cur.no, 'もう一回', play);
+  raids.kind() ? sheet('happy', 'おしい!', raids.cheer(), 'もう一回', play) : sheet('laugh', 'はずれ!', text || cur.no, 'もう一回', play);
 }
 
 /* ---------- 結果 ---------- */
@@ -644,7 +654,6 @@ function ending() {
   $('rMiss').textContent = result.miss + '回'; $('rTime').textContent = clock(result.ms);
   $('again').textContent = result.last ? '第1問にもどる' : `第${run.i + 1}問へ進む`;
   $('share').textContent = '結果を友だちに送る';
-  $('rebel2').hidden = doneCount < REBEL || !!saved.ends?.rebel;
 }
 
 /* ---------- 操作 ---------- */
@@ -670,6 +679,7 @@ $('hint').onclick = () => {
   if (hidden) { setDone(run.i); saveDone(); leave(); return advance('shock', 'とばした!', 'まちがいには数えないよ。'); }
   if (!hintedAt) { hintedAt = performance.now(); $('hint').textContent = '降参して次へ'; return say(hintText()); }
   if (performance.now() - hintedAt < 800) return; // ヒントの二度押しで降参しないように
+  if (cur.rebel) return ok(); // 降参も「はい」と同じ
   slip(); advance('laugh', '降参!', cur.why || '時計を見ないで、声に出して数えるのがコツ。');
 };
 $('sGo').onclick = () => {
@@ -687,12 +697,16 @@ const share = async (text, b) => {
 $('share').onclick = () => share(`意地悪クイズの${result.last ? '第99999問' : `ステージ${result.stage}`}をクリア!「${result.name}」まちがい${result.miss}回、${clock(result.ms)}`, $('share'));
 
 /* ---------- エンディング(endings.js) ---------- */
-const endings = Endings({ $, devil, sfx, home, share,
-  audio: () => { if (!soundOn) return null; beep([]); return ac; },
+const battle = Battle({ audio: () => { if (!soundOn) return null; beep([]); return ac; } });
+const raids = Raids({ $, devil, sfx, battle, saved, save, done: () => doneCount });
+let beaten = null;
+const endings = Endings({ $, devil, sfx, home, share, battle,
+  // 本気の戦いに勝った。その番号もクリアに数える
+  passed() { setDone(run.i); saveDone(); save({ total: (saved.total || 0) + 1 }); beaten?.(); run.i++; if (run.i % SIZE === 0) run = { i: run.i, miss: 0, ms: 0 }; keep(); },
   stats: () => ({ done: doneCount, streak: saved.bestStreak || 0, rebelled: saved.ends?.rebel, pupil: saved.ends?.clear }),
   found: k => save({ ends: { ...saved.ends, [k]: true } }),
   goGap: () => { const i = firstGap(); run = { i, miss: 0, ms: 0 }; open(i); } });
-$('rebel').onclick = $('rebel2').onclick = () => { sfx.tap(); show('scene'); endings.play('rebel'); };
+$('rethink').onclick = () => { sfx.tap(); raids.rethink(); begin(); };
 $('gap').onclick = () => { sfx.tap(); run = { i: firstGap(), miss: 0, ms: 0 }; open(run.i); };
 // 確認用。#rebel #clear #cheat を付けて開くと、記録を残さずに見られる
 const peekEnd = () => { const k = location.hash.slice(1); if (!['rebel', 'clear', 'cheat'].includes(k)) return false; leave(); show('scene'); endings.play(k, true); return true; };

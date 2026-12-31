@@ -53,7 +53,7 @@ const load = () => art ||= (async () => {
 })();
 
 /* ---------- たたかい ---------- */
-const start = (host, { easy = false, onWin, onLose, onQuitLabel = 'タイトルへ' }) => {
+const start = (host, { easy = false, brief = 0, onWin, onLose, onQuitLabel = 'タイトルへ' }) => {
   const cv = document.createElement('canvas'), c = cv.getContext('2d'), ui = document.createElement('div'); cv.className = 'battle'; cv.setAttribute('aria-label', '悪魔とのたたかい'); ui.className = 'battle-ui'; host.append(cv, ui);
   let H = 640, scale = 1, raf = 0, last = 0, acc = 0, dead = false, A = null, song = 0, beatN = 0, beatT = 0, losses = 0;
   const HP = 390, STEP = HP / 3;
@@ -90,6 +90,7 @@ const start = (host, { easy = false, onWin, onLose, onQuitLabel = 'タイトル�
 
   const clearFoes = () => { S.foes.forEach(f => { if (f.vx !== undefined) spark(f.x, f.y, 2, '#fff', 90); }); S.foes = []; S.jobs = []; };
   const hurtBoss = n => {
+    if (brief) { S.boss.hurt = .07; return; }
     if (S.mode !== 'fight') return; S.hp -= n; S.boss.hurt = .07; const edge = HP - STEP * (S.phase + 1);
     if (S.hp > edge) return; S.hp = edge; clearFoes(); S.shots = []; S.order = []; S.stop = .25; S.flash = calm ? .2 : .75; crash();
     if (S.phase < 2) { S.phase++; S.mode = 'shift'; S.t = 0; S.heart = Math.min(S.easy ? 7 : 5, S.heart + 1); at(.5, () => { roar(); shake(16); S.boss.open = 1.4; say(['', 'まだ立ってるのか。', '消えろ。'][S.phase], 1.6); for (let i = 0; i < 4; i++) crack(R(20, W - 20), R(40, H - 40), 8, 150); }); at(2, () => { S.mode = 'fight'; S.wait = .3; }); }
@@ -122,6 +123,8 @@ const start = (host, { easy = false, onWin, onLose, onQuitLabel = 'タイトル�
     if (S.mode === 'push') { S.time += dt; S.push -= dt * (S.easy ? .12 : .19); if (S.push <= 0) lose(); return; }
     if (S.mode !== 'fight') return;
     S.time += dt;
+    // 短い戦い。時間いっぱい生きのこれば勝ち
+    if (brief && S.time >= brief) { clearFoes(); S.shots = []; S.mode = 'shift'; roar(); shake(14); S.boss.open = 1.5; say('次は、つぶす。', 1.7); at(2, () => { const r = { time: S.time, hits: S.hits, easy: S.easy }; stop(); onWin(r); }); return; }
     if ((S.wait -= dt) <= 0) S.wait = attack() * (S.easy ? 1.15 : 1);
     if ((S.fire -= dt) <= 0) { S.fire = .14; S.shots.push({ x: S.x, y: S.y - 16 }); }
     const edge = b.y + 262 * b.big * .8;
@@ -171,9 +174,9 @@ const start = (host, { easy = false, onWin, onLose, onQuitLabel = 'タイトル�
     if (S.mode === 'push') { const y = H - 96 - (S.push - .1) * H * .42; arm(W / 2 + R(-3, 3), y + 8 + R(-2, 2), 300); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `38px ${FONT}`; c.fillText('連打!', W / 2, H - 112 + (S.t % .3 < .15 ? 0 : 3)); c.fillStyle = '#120306'; c.fillRect(40, H - 32, W - 80, 16); c.fillStyle = S.push < .3 ? '#ff5a1f' : '#ffd21f'; c.fillRect(43, H - 29, (W - 86) * Math.max(0, S.push), 10); }
     for (const p of S.bits) { c.fillStyle = p.c; c.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); }
     c.setTransform(scale, 0, 0, scale, 0, 0);
-    if (['fight', 'shift', 'dead'].includes(S.mode)) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(66, 20, W - 82, 16); c.fillStyle = '#e5202b'; c.fillRect(69, 23, (W - 88) * Math.max(0, S.hp / HP), 10); c.fillStyle = '#120306'; for (const k of [1, 2]) c.fillRect(69 + (W - 88) * k / 3 - 1, 23, 2, 10); c.textAlign = 'left'; c.font = '20px sans-serif'; c.fillStyle = '#fff'; c.fillText('♥'.repeat(Math.max(0, S.heart)), 12, H - 12); }
+    if (['fight', 'shift', 'dead'].includes(S.mode)) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(66, 20, W - 82, 16); c.fillStyle = '#e5202b'; c.fillRect(69, 23, (W - 88) * Math.max(0, brief ? 1 - S.time / brief : S.hp / HP), 10); c.fillStyle = '#120306'; if (!brief) for (const k of [1, 2]) c.fillRect(69 + (W - 88) * k / 3 - 1, 23, 2, 10); c.textAlign = 'left'; c.font = '20px sans-serif'; c.fillStyle = '#fff'; c.fillText('♥'.repeat(Math.max(0, S.heart)), 12, H - 12); }
     if (S.word) { const k = Math.min(1, (S.word.max - S.word.t) * 8); c.textAlign = 'center'; c.font = `${Math.min(52, (W - 36) / S.word.s.length)}px ${FONT}`; c.lineWidth = 9; c.strokeStyle = '#120306'; c.fillStyle = '#fff'; c.globalAlpha = Math.min(1, S.word.t * 3) * k; c.strokeText(S.word.s, W / 2, H * .55); c.fillText(S.word.s, W / 2, H * .55); c.globalAlpha = 1; }
-    if (S.mode === 'fight' && S.time < 4) { c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `17px ${FONT}`; c.fillText('指で動かしてよけろ。攻撃は自動', W / 2, H - 34); }
+    if (S.mode === 'fight' && S.time < 4) { c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `17px ${FONT}`; c.fillText(brief ? `指で動かして、${brief}秒よけろ` : '指で動かしてよけろ。攻撃は自動', W / 2, H - 34); }
     if (S.flash > 0) { c.fillStyle = `rgba(255,240,225,${Math.min(.9, S.flash)})`; c.fillRect(0, 0, W, H); }
   };
 

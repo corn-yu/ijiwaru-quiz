@@ -1,9 +1,8 @@
 'use strict';
 /* エンディング。rebel=反逆END / clear=全クリEND / cheat=ズルEND
    app.js から部品を受け取って動く。play(名前) で始まる。 */
-var Endings = ({ $, devil, sfx, home, share, stats, found, goGap, audio }) => {
+var Endings = ({ $, devil, sfx, home, share, stats, found, goGap, battle, passed }) => {
 const foe = $('foe'), acts = $('acts');
-const battle = Battle({ audio });
 let timers = [], fight = null, preview = false, base = {}; // base は、その物語で悪魔がもともとしているかっこう
 
 /* ---------- 道具 ---------- */
@@ -29,7 +28,7 @@ const card = (key, name, text, extra = '') => {
 };
 
 /* ---------- 反逆END。ふつうの問題のふり → 画面を壊される → たたかい(battle.js) ---------- */
-let fake = null;
+let fake = null, asked = false; // asked: 問題の途中から始まった
 const SHARDS = 5; // 5×5に割る
 const smash = done => {
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, layer = document.createElement('div'); layer.className = 'smash'; layer.innerHTML = `<div class="fist">${battle.fistSvg}</div>`;
@@ -60,19 +59,26 @@ const smash = done => {
   later(() => { layer.remove(); done(); }, 2750);
 };
 const rebel = () => {
-  battle.load(); const scene = $('scene'); scene.hidden = true;
+  battle.load(); $('scene').hidden = true;
   fake = $('game').cloneNode(true); fake.hidden = false; document.body.append(fake);
-  const f = k => fake.querySelector('#' + k), say = t => { f('say').textContent = t; }; let no = 0;
+  const f = k => fake.querySelector('#' + k), say = t => { f('say').textContent = t; };
   f('num').textContent = '第666問'; f('bar').style.width = '66%'; f('behind').innerHTML = ''; f('q').className = ''; f('q').style.transform = ''; f('q').innerHTML = '<div>悪魔の言うことは、<br>ぜったいだ。</div>'; fake.querySelector('.stage').className = 'stage';
   f('devil').innerHTML = devil('grin', base); say('「はい」以外、ないよね?'); f('hint').textContent = 'ヒントをもらう'; f('hint').onclick = () => say('ヒント。「はい」を押せ。'); f('quit').onclick = () => { stop(); home(); };
   const box = f('box'); box.className = ''; box.innerHTML = '';
-  add('はい', 'btn', () => { sfx.tap(); say('そう。それでいい。もう一回。'); }, box);
-  add('いいえ', 'btn', () => {
-    sfx.tap(); if (no++ > 1) return; if (no === 1) { f('devil').innerHTML = devil('angry', base); return say('……いま、なんて言った?'); }
-    no = 9; say('…………'); fake.inert = true; later(() => smash(() => { scene.hidden = false; scene.className = 'fighting'; fight = battle.start(scene, { onWin: won, onLose: () => { stop(); home(); } }); }), 1100);
-  }, box);
+  add('はい', 'btn', () => { sfx.tap(); fake.inert = true; say('いい子。'); f('devil').innerHTML = devil('happy', base); later(() => { stop(); home(); }, 1200); }, box);
+  add('いいえ', 'btn', () => { sfx.tap(); fake.inert = true; say('…………'); f('devil').innerHTML = devil('angry', base); later(attack, 1100); }, box);
 };
+const arena = opt => { const scene = $('scene'); scene.hidden = false; scene.className = 'fighting'; fight = battle.start(scene, { onLose: () => { stop(); home(); }, ...opt }); };
+const attack = () => smash(() => arena({ onWin: won }));
+// 遊んでいる途中の反逆。いま出ている問題の画面を、そのまま壊す
+const revolt = () => {
+  stop(); preview = false; asked = true; base = {}; battle.load(); acts.innerHTML = '';
+  fake = $('game').cloneNode(true); $('game').hidden = true; fake.hidden = false; document.body.append(fake); attack();
+};
+// 短い戦い。生きのこったら、クイズにもどる
+const skirmish = then => { stop(); $('game').hidden = true; document.body.className = 'ruin'; arena({ brief: 12, onWin: () => { stop(); then(); } }); };
 const won = async r => {
+  if (asked) passed(); asked = false;
   fight = null; $('scene').className = ''; document.body.className = 'ruin'; $('talk').hidden = false;
   await line('悪魔', '……おまえの、勝ちだ。', 'cry', { broken: 1 });
   const sec = Math.round(r.time), time = `${sec / 60 | 0}分${String(sec % 60).padStart(2, '0')}秒`;
@@ -137,10 +143,10 @@ const stop = () => {
 };
 $('sceneQuit').onclick = () => { stop(); home(); };
 const play = (name, test = false) => {
-  stop(); preview = test; acts.innerHTML = ''; $('talk').hidden = false;
+  stop(); asked = false; preview = test; acts.innerHTML = ''; $('talk').hidden = false;
   const { rebelled, pupil } = stats(); base = name === 'rebel' ? {} : { broken: rebelled, patch: rebelled, pupil: name === 'cheat' && pupil };
   ({ rebel, clear, cheat })[name]();
 };
 
-return { stop, play };
+return { stop, play, revolt, skirmish };
 };
