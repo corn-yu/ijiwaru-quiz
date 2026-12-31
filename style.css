@@ -83,7 +83,7 @@ dialog[open]{animation:up .22s ease-out}
 dialog h2{font-size:42px;line-height:1.1;margin-top:10px;color:var(--red)}
 dialog.ok{background:var(--sun)}dialog.ok h2{color:var(--ink)}
 dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
-.dark,.sea,.simon,.peek,.form,.ad,.pic,.tiles,.pair,.count,.left,#box.two>.pic{grid-column:1/-1}
+.dark,.sea,.simon,.peek,.form,.flyer,.pic,.tiles,.pair,.count,.left,#box.two>.pic{grid-column:1/-1}
 .pic{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:10px 12px}
 .lines{display:grid;gap:4px;font-weight:800;text-align:center}
 .cells{display:grid;font:800 22px/1.5 var(--text);text-align:center;font-variant-numeric:tabular-nums}
@@ -132,9 +132,9 @@ dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
 .form{display:grid;gap:8px}
 .form label{display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 14px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-weight:800;line-height:1.35}
 .form input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--red)}
-.ad{border:4px solid var(--ink);border-radius:18px;background:#fff06a;padding:12px;display:grid;gap:8px;text-align:center}
-.ad small{font-size:13px}.ad strong{font:400 21px/1.4 var(--title);padding-block:6px}
-.ad div{display:grid;gap:9px}.ad .btn{font-size:16px;min-height:46px;padding:6px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+.flyer{border:4px solid var(--ink);border-radius:18px;background:#fff06a;padding:12px;display:grid;gap:8px;text-align:center}
+.flyer small{font-size:13px}.flyer strong{font:400 21px/1.4 var(--title);padding-block:6px}
+.flyer div{display:grid;gap:9px}.flyer .btn{font-size:16px;min-height:46px;padding:6px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
 .holes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .holes button{min-height:76px;background:#5a2d12;border-width:3px;border-radius:22px}.holes .up{background:var(--paper)}
 .lamp{min-height:150px;border-radius:30px;font-size:34px}
@@ -176,5 +176,5 @@ dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
 .mini{display:grid;grid-template-columns:repeat(3,20px);gap:2px;justify-content:center;margin:auto}.mini b{width:20px;height:20px;border:2px solid var(--ink);background:#fff}.mini .on{background:var(--ink)}
 .pic svg{max-width:270px;margin:auto}
 
-@media(max-height:700px){.path{width:216px}.board button{aspect-ratio:1.45}.board.words button{min-height:38px}.pic svg{max-width:205px}.maze{width:190px}.pad .btn{min-height:44px!important}.dark{height:270px}.sea{height:250px}.ad{padding:8px;gap:4px}.ad strong{padding-block:2px;font-size:18px}.ad .btn{min-height:42px!important}.wires{height:140px}.cells{font-size:19px}#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
+@media(max-height:700px){.path{width:216px}.board button{aspect-ratio:1.45}.board.words button{min-height:38px}.pic svg{max-width:205px}.maze{width:190px}.pad .btn{min-height:44px!important}.dark{height:270px}.sea{height:250px}.flyer{padding:8px;gap:4px}.flyer strong{padding-block:2px;font-size:18px}.flyer .btn{min-height:42px!important}.wires{height:140px}.cells{font-size:19px}#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

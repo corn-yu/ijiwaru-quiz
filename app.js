@@ -371,7 +371,7 @@ const kinds = {
     button('決定', 'btn red', () => s.rows.every((o, i) => o.want === v[i]) ? ok() : ng());
   },
   ads(s) {
-    let k = 0; const d = row('ad');
+    let k = 0; const d = row('flyer'); // 「ad」という名前だと、広告ブロッカーに消される
     const draw = () => {
       const o = s.items[k]; d.innerHTML = `<small>広告 ${k + 1}/3</small><strong>${o.t}</strong>`;
       const g = document.createElement('div'); d.append(g);
@@ -544,10 +544,18 @@ function play() {
   $('bar').style.width = (cur.fake ? 100 : run.i % SIZE / SIZE * 100) + '%';
   $('hint').textContent = hintedAt ? '降参して次へ' : 'ヒントをもらう';
   say(cur.say);
-  live = true; t0 = performance.now();
+  live = true; hidden = false; t0 = performance.now();
   cur.play();
   if (cur.tw) twists[cur.tw]();
   if (hintedAt) say(hintText());
+  later(checkHidden, 500);
+}
+// 広告ブロッカーなどで問題の中身が消されていたら、まちがいにせず先へ進めるようにする
+let hidden = false;
+function checkHidden() {
+  if (!box.children.length || box.offsetHeight > 8) return;
+  hidden = true; $('hint').textContent = 'この問題をとばす';
+  say('あれ、中身が消えてる。広告ブロッカーのしわざかも。');
 }
 const hintText = () => typeof cur.hint === 'function' ? cur.hint() : cur.hint;
 
@@ -624,6 +632,7 @@ $('quit').onclick = () => {
 };
 $('hint').onclick = () => {
   if (!live) return;
+  if (hidden) { leave(); return advance('shock', 'とばした!', 'まちがいには数えないよ。'); }
   if (!hintedAt) { hintedAt = performance.now(); $('hint').textContent = '降参して次へ'; return say(hintText()); }
   if (performance.now() - hintedAt < 800) return; // ヒントの二度押しで降参しないように
   slip(); advance('laugh', '降参!', cur.why || '時計を見ないで、声に出して数えるのがコツ。');
