@@ -563,7 +563,7 @@ function home() {
   $('sound').setAttribute('aria-pressed', soundOn);
 }
 // 反逆の問題。99999問のうちの1問として数える。中身は raids.js
-const rebelAsk = a => ({ ...a, hint: 'ヒント。「はい」を押せ。', why: 'いい子だね。これからは、やさしくするよ。', rebel: true,
+const rebelAsk = a => ({ ...a, hint: 'ヒント。「はい」を押せ。', rebel: true,
   play() {
     button('はい', 'btn', () => ok());
     button('いいえ', 'btn', () => {
