@@ -671,6 +671,24 @@ $('jump').onsubmit = e => {
 $('dice').onclick = () => { sfx.tap(); run = { i: Math.floor(Math.random() * MAX), miss: 0, ms: 0 }; open(run.i); };
 $('toHome').onclick = home;
 $('sound').onclick = () => { soundOn = !soundOn; save({ sound: soundOn }); home(); sfx.tap(); };
+// 更新ボタン。ブラウザが持っている古い写しを使わずに全ファイルを取り直してから、読み込み直す。記録は消えない
+const verNote = t => { $('verNote').textContent = t && ' ' + t; };
+$('update').onclick = async () => {
+  sfx.tap(); $('update').disabled = true; verNote('しらべてるよ……');
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+  const get = async (url, opt) => { const r = await fetch(url, { signal: stop.signal, ...opt }); if (!r.ok) throw r.status; await r.arrayBuffer(); };
+  try {
+    await get('sw.js', { method: 'HEAD', cache: 'no-store' }); // sw.js はGETだけ代わりに答えるので、これで本当につながるか分かる
+    const files = [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => e.src || e.href).filter(u => u.startsWith(location.origin));
+    await Promise.all([location.pathname, ...files].map(u => get(u, { cache: 'reload' })));
+    try { sessionStorage.setItem('ijiwaru-update', $('ver').textContent); } catch {}
+    location.reload();
+  } catch { verNote('更新できなかった。電波を見てね。'); $('update').disabled = false; } finally { clearTimeout(timer); }
+};
+try {
+  const old = sessionStorage.getItem('ijiwaru-update'); sessionStorage.removeItem('ijiwaru-update');
+  if (old) { verNote(old === $('ver').textContent ? 'これが最新だよ。' : 'に更新したよ!'); addEventListener('load', () => setTimeout(() => $('verNote').scrollIntoView({ block: 'center' }), 100)); }
+} catch {}
 // 記録を消して、はじめて来たときの状態にもどす。音の設定だけは残す
 $('reset').onclick = () => {
   sfx.tap(); $('wDevil').innerHTML = devil('cry');
