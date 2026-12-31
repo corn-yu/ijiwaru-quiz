@@ -559,6 +559,7 @@ function home() {
   $('album').innerHTML = '';
   for (const [k, name] of [['cheat', 'ズルEND'], ['rebel', '反逆END'], ['clear', '全クリEND']]) if (saved.ends?.[k]) button(name, 'btn small', () => { show('scene'); endings.play(k); }, $('album'));
   $('album').hidden = !$('album').children.length;
+  $('reset').hidden = !(doneCount || saved.run || saved.ends);
   $('sound').textContent = soundOn ? '音 オン' : '音 オフ';
   $('sound').setAttribute('aria-pressed', soundOn);
 }
@@ -670,6 +671,18 @@ $('jump').onsubmit = e => {
 $('dice').onclick = () => { sfx.tap(); run = { i: Math.floor(Math.random() * MAX), miss: 0, ms: 0 }; open(run.i); };
 $('toHome').onclick = home;
 $('sound').onclick = () => { soundOn = !soundOn; save({ sound: soundOn }); home(); sfx.tap(); };
+// 記録を消して、はじめて来たときの状態にもどす。音の設定だけは残す
+$('reset').onclick = () => {
+  sfx.tap(); $('wDevil').innerHTML = devil('cry');
+  $('wText').textContent = `クリアした${doneCount}問も、見たエンディングも、悪魔との仲も、ぜんぶ消えるよ。元にはもどせない。`;
+  $('wipe').showModal(); openedAt = performance.now();
+};
+$('wNo').onclick = () => $('wipe').close();
+$('wYes').onclick = () => {
+  if (performance.now() - openedAt < 500) return; // 二度押しで消えないように
+  try { localStorage.removeItem(DONE); localStorage.setItem(KEY, JSON.stringify({ sound: soundOn })); } catch {}
+  history.replaceState(null, '', location.pathname + location.search); location.reload();
+};
 $('quit').onclick = () => {
   if (cur.quit) return ok();
   leave(); keep(); home();

@@ -33,8 +33,9 @@
     <button id="dice" class="btn">どれか1問、てきとうに</button>
     <button id="sound" class="btn small" aria-pressed="true">音 オン</button>
     <p id="best"></p>
-    <p class="ver">第9版</p>
     <div id="album" aria-label="見つけたエンディング" hidden></div>
+    <button id="reset" class="btn small" hidden>リセット</button>
+    <p class="ver">第10版</p>
   </div>
 </main>
 
@@ -75,6 +76,14 @@
     <div id="acts"></div>
   </div>
 </main>
+
+<dialog id="wipe" aria-labelledby="wTitle">
+  <div id="wDevil"></div>
+  <h2 id="wTitle">リセットする?</h2>
+  <p id="wText"></p>
+  <button id="wNo" class="btn">やめる</button>
+  <button id="wYes" class="btn red">ぜんぶ消して、第1問から</button>
+</dialog>
 
 <dialog id="sheet" aria-labelledby="sTitle">
   <div id="sDevil"></div>
