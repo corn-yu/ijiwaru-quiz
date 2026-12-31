@@ -688,6 +688,7 @@ $('share').onclick = () => share(`意地悪クイズの${result.last ? '第99999
 
 /* ---------- エンディング(endings.js) ---------- */
 const endings = Endings({ $, devil, sfx, home, share,
+  audio: () => { if (!soundOn) return null; beep([]); return ac; },
   stats: () => ({ done: doneCount, streak: saved.bestStreak || 0, rebelled: saved.ends?.rebel, pupil: saved.ends?.clear }),
   found: k => save({ ends: { ...saved.ends, [k]: true } }),
   goGap: () => { const i = firstGap(); run = { i, miss: 0, ms: 0 }; open(i); } });

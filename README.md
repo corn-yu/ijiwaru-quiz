@@ -49,6 +49,7 @@
 
 - `riddles.js` 手書きのなぞなぞ。1行足せば1問増えます。
 - `generator.js` の `TYPES` 自動で作る問題の型。画面の動きは `app.js` の `kinds`。
+- `battle.js` 反逆ENDのアクション(canvas)。強さは `HP`、`warn`(予告の長さ)、`speed` で変えられる。
 - `endings.js` エンディングの物語。
 - `app.js` の `stages` 第1ステージの20問。
 

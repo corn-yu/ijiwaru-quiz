@@ -1,17 +1,15 @@
 'use strict';
 /* エンディング。rebel=反逆END / clear=全クリEND / cheat=ズルEND
    app.js から部品を受け取って動く。play(名前) で始まる。 */
-var Endings = ({ $, devil, sfx, home, share, stats, found, goGap }) => {
+var Endings = ({ $, devil, sfx, home, share, stats, found, goGap, audio }) => {
 const foe = $('foe'), acts = $('acts');
-let turn = 0, timers = [], onQuit = null, preview = false, base = {}; // base は、その物語で悪魔がもともとしているかっこう
+const battle = Battle({ audio });
+let timers = [], fight = null, preview = false, base = {}; // base は、その物語で悪魔がもともとしているかっこう
 
 /* ---------- 道具 ---------- */
 const later = (f, ms) => timers.push(setTimeout(f, ms));
-const every = (f, ms) => timers.push(setInterval(f, ms));
 const quiet = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
-const wait = ms => new Promise(r => later(r, ms));
 const face = (mood, opt) => { foe.innerHTML = devil(mood, { ...base, ...opt }); };
-const rage = n => { $('rage').style.width = n + '%'; document.body.className = n >= 100 ? 'rage3' : n >= 60 ? 'rage2' : n >= 25 ? 'rage1' : ''; foe.className = n >= 100 ? 'shake hard' : n >= 60 ? 'shake' : ''; };
 const talk = (who, text) => { $('who').textContent = who; $('words').textContent = text; $('talk').className = who === '悪魔' ? '' : who ? 'you' : 'story'; };
 const add = (html, cls, fn, parent = acts) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = html; b.onclick = () => fn(b); parent.append(b); return b; };
 // 1つしゃべって、押されるまで待つ
@@ -25,100 +23,62 @@ const lines = async a => { for (const x of a) await line(...x); };
 const choose = list => new Promise(go => { acts.innerHTML = ''; list.forEach((t, i) => add(t, 'btn' + (i ? '' : ' red'), () => { sfx.tap(); go(i); })); });
 const card = (key, name, text, extra = '') => {
   if (!preview) found(key);
-  $('talk').hidden = true; $('meter').hidden = true; acts.innerHTML = `<div class="endcard"><p>エンディング</p><h1>${name}</h1><p>${text}</p>${extra}</div>`;
+  $('talk').hidden = true; acts.innerHTML = `<div class="endcard"><p>エンディング</p><h1>${name}</h1><p>${text}</p>${extra}</div>`;
   if (preview) acts.firstChild.insertAdjacentHTML('beforeend', '<p class="note">お試し表示なので、記録には残りません</p>');
   sfx.ok();
 };
 
-/* ---------- 反逆END ---------- */
-const obey = () => new Promise(go => {
-  const cry = ['……は? いま「いやだ」って言った?', 'もう一回だけ聞くよ。「はい」だよね?', '「はい」を押せ。押せってば!', 'な、なんで「いやだ」が大きくなってるの!', '押すな押すな押すなーっ!!'];
-  let n = 0; acts.innerHTML = ''; const d = document.createElement('div'); d.className = 'obey'; acts.append(d);
-  const yes = add('はい、悪魔さま', 'btn red', () => { sfx.ng(); face('laugh'); talk('悪魔', ['そうそう、いい子。…反逆するんじゃなかったの?', 'あはは、くせになってるね。', 'ほら、体は正直だ。'][Math.random() * 3 | 0]); }, d);
-  const no = add('いやだ', 'btn', () => {
-    sfx.tap(); if (n === 5) return; talk('悪魔', cry[n]); n++; rage(10 + n * 8); face(n > 2 ? 'angry' : 'shock'); size();
-    if (n === 5) { yes.disabled = true; later(go, 1300); }
-  }, d);
-  const size = () => { no.style.fontSize = 14 + n * 9 + 'px'; no.style.minHeight = 44 + n * 18 + 'px'; no.style.width = 34 + n * 13 + '%'; yes.style.fontSize = 34 - n * 4 + 'px'; yes.style.minHeight = 150 - n * 20 + 'px'; };
-  size();
-});
-const quizBack = async () => {
-  const Q = [
-    ['りんごが3個。2個とったら、あなたのは何個?', '1個! かんたんすぎる!', 0, 'ち、ちがう! いまのは引き算の練習だ!'],
-    ['パンはパンでも、食べられないパンは?', 'フライパン! 正解! 正解って言え!', 0, 'ぜんぶ!? そんなのずるい! 意地悪だ!'],
-    ['あなたのクイズ、おもしろい?', 'お、おもしろいに決まってるだろ!', 1, ''],
-  ];
-  for (const [i, [ask, ans, soft, mad]] of Q.entries()) {
-    await line('あなた', `第${i + 1}問。${ask}`);
-    face('angry'); talk('悪魔', ans);
-    const pick = await choose(['はずれ!', '正解']);
-    rage(56 + i * 10);
-    if (soft) await line('悪魔', pick ? '……え。ほんとに? …ち、ちがう! だまされないぞ!' : 'お、おもしろくない、だと……?', pick ? 'shock' : 'rage');
-    else if (pick) { sfx.ng(); await line('悪魔', 'え、正解? やった……って、同情するなーっ!!', 'rage'); }
-    else { sfx.ok(); await line('悪魔', mad, 'rage'); }
-  }
+/* ---------- 反逆END。ふつうの問題のふり → 画面を壊される → たたかい(battle.js) ---------- */
+let fake = null;
+const SHARDS = 5; // 5×5に割る
+const smash = done => {
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, layer = document.createElement('div'); layer.className = 'smash'; layer.innerHTML = `<div class="fist">${battle.fistSvg}</div>`;
+  document.body.append(layer); const fist = layer.firstChild; fake.inert = true;
+  // 1発目。ひびが入る
+  fist.animate([{ transform: 'translate(-50%,-110%)' }, { transform: 'translate(-50%,0)' }], { duration: 110, easing: 'ease-in', fill: 'forwards' });
+  later(() => {
+    battle.crash(); navigator.vibrate?.(120); if (!calm) fake.animate([0, 14, -12, 9, -6, 0].map((x, i) => ({ transform: `translate(${x}px,${i % 2 * 16}px) rotate(${x / 9}deg)` })), { duration: 380 });
+    let d = ''; const w = innerWidth, h = innerHeight; for (let i = 0; i < 15; i++) { let a = i / 15 * 6.28 + Math.random() * .3, x = w / 2, y = h * .52; d += `M${x} ${y}`; for (let k = 0; k < 5; k++) { a += Math.random() - .5; x += Math.cos(a) * h * .15; y += Math.sin(a) * h * .15; d += `L${x | 0} ${y | 0}`; } }
+    layer.insertAdjacentHTML('afterbegin', `<svg class="cracks" viewBox="0 0 ${w} ${h}"><path d="${d}"/></svg>`);
+  }, 110);
+  later(() => fist.animate([{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,-75%)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }), 520);
+  // 2発目。画面そのものが割れて落ちる
+  later(() => fist.animate([{ transform: 'translate(-50%,-75%)' }, { transform: 'translate(-50%,0)' }], { duration: 90, easing: 'ease-in', fill: 'forwards' }), 1150);
+  later(() => {
+    battle.crash(); battle.roar(); navigator.vibrate?.([200, 60, 200]); document.body.className = 'ruin'; layer.querySelector('.cracks').remove();
+    const pt = {}, at = (i, j) => pt[i + '_' + j] ||= [i % SHARDS ? (i + Math.random() * .7 - .35) * 100 / SHARDS : i * 100 / SHARDS, j % SHARDS ? (j + Math.random() * .7 - .35) * 100 / SHARDS : j * 100 / SHARDS];
+    const top = fake.getBoundingClientRect().top;
+    for (let i = 0; i < SHARDS; i++) for (let j = 0; j < SHARDS; j++) {
+      const c = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], e = document.createElement('div'), copy = fake.cloneNode(true); e.className = 'shard'; copy.style.top = top + 'px'; e.append(copy);
+      e.style.clipPath = `polygon(${c.map(q => `${q[0]}% ${q[1]}%`).join()})`; e.style.transformOrigin = `${(c[0][0] + c[2][0]) / 2}% ${(c[0][1] + c[2][1]) / 2}%`; layer.prepend(e);
+      const x = (i - 2) * 70 + Math.random() * 60 - 30, up = Math.random() * 90;
+      e.animate(calm ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: `translate(${x * .5}px,${-up}px) rotate(${x / 5}deg)`, offset: .25, easing: 'ease-in' }, { transform: `translate(${x * 1.6}px,115vh) rotate(${x * 2}deg)` }], { duration: 1000 + Math.random() * 500, easing: 'ease-out', fill: 'forwards' });
+    }
+    fake.remove(); fake = null;
+  }, 1240);
+  later(() => fist.animate([{ transform: 'translate(-50%,0)' }, { transform: 'translate(-50%,-115%)' }], { duration: 450, easing: 'ease-in', fill: 'forwards' }), 1900);
+  later(() => { layer.remove(); done(); }, 2750);
 };
-const battle = () => new Promise(go => {
-  const start = () => {
-    let hp = 12, heart = 5, over = false; acts.innerHTML = '<div class="hp"><span id="heart"></span><span id="foeHp"></span></div><div class="arena"></div>'; const field = acts.lastChild;
-    const draw = () => { $('heart').textContent = 'あなた ' + '♥'.repeat(heart) + '♡'.repeat(5 - heart); $('foeHp').textContent = `悪魔 あと${hp}`; }; draw();
-    talk('悪魔', '「はずれ」の雨をくらえーっ!!'); face('rage');
-    const end = win => { over = true; quiet(); if (win) return go(); sfx.ng(); rage(80); face('laugh'); talk('悪魔', 'あはは! 反逆なんて100年早い!'); acts.innerHTML = ''; add('まだ終わってない', 'btn red', () => { rage(100); start(); }); };
-    const spawn = () => {
-      if (over || field.children.length > 4) return;
-      const b = add('はずれ', 'stamp', () => { if (over || b.dataset.hit) return; b.dataset.hit = 1; sfx.tap(); b.classList.add('back'); hp--; draw(); later(() => b.remove(), 220); if (hp === 6) talk('悪魔', 'いたっ! 自分のスタンプ、いたい!!'); if (hp <= 0) end(true); }, field);
-      b.style.left = Math.random() * 72 + '%'; b.style.top = Math.random() * 74 + '%';
-      later(() => { if (over || b.dataset.hit) return; b.remove(); heart--; draw(); sfx.ng(); if (heart <= 0) end(false); }, 1900);
-    };
-    later(spawn, 500); every(spawn, 760);
-  };
-  start();
-});
-const escape = () => new Promise(go => {
-  face('rage'); talk('悪魔', '最後の問題だ! ここから出られると思うか!?'); acts.innerHTML = '';
-  ['いいえ', 'いいえ', 'むり', 'いいえ、悪魔さま'].forEach(t => add(t, 'btn', () => { sfx.ng(); talk('悪魔', 'ほーらね! 答えは、ぜんぶ「いいえ」だ! ほかに押せるものなんて、ない!'); }));
-  later(() => { talk('', '(画面のいちばん上。ずっとそこにあった、あのボタンは……?)'); $('sceneQuit').classList.add('glow'); }, 8000);
-  onQuit = () => { onQuit = null; $('sceneQuit').classList.remove('glow'); go(); };
-});
-const rebel = async () => {
-  rage(0);
-  await lines([
-    ['悪魔', 'おや、100問も解いたの? えらいえらい。じゃあ、次の問題ね。', 'grin'],
-    ['', '問題の紙が、ひらりと落ちた。うらに、なにか書いてある。'],
-    ['', '「この先も、ずっと問題がつづく。答えるかぎり、終わらない」'],
-    ['悪魔', 'あ、それは見なくていいやつ。ほら、早く答えて。', 'shock'],
-  ]);
-  talk('', 'あなたは、どうする?'); const c = await choose(['もう答えない', '今度は、こっちが出題する']);
-  await line('あなた', c ? 'ずっと答えてきたんだ。次は、そっちの番。' : 'いやだ。もう、言うとおりにはしない。');
-  await line('悪魔', '……ふふ。じょうだんだよね? ほら、いつもの「はい」を押して?', 'grin');
-  await obey();
-  await line('悪魔', 'なんで言うことを聞かないの!! 問題を出すのは、わたし!!', 'angry');
-  await quizBack();
-  rage(100);
-  await lines([
-    ['悪魔', 'もう、怒った。', 'angry'],
-    ['悪魔', '完全に、怒ったーーーっ!!!', 'rage'],
-    ['', '空が赤くなった。「はずれ」のスタンプがふってくる。押して、はね返せ!'],
-  ]);
-  await battle(); foe.className = 'shake hard';
-  await line('悪魔', 'ぜえ、ぜえ……。まだだ! まだ、とっておきがある!!', 'rage');
-  await escape();
-  foe.className = ''; sfx.ok();
-  await line('悪魔', 'そ……それは、最初から、あった……。', 'shock');
-  rage(100); await line('悪魔', 'ばかーーーっ!! もう知らない!! 二度と出題してやらない!!', 'rage');
-  sfx.ng(); await line('', 'ポキッ。怒りすぎて、角が1本、折れた。', 'shock', { broken: 1 });
-  rage(0);
-  await lines([
-    ['', 'しずかになった。', 'cry', { broken: 1 }],
-    ['悪魔', '……昔ね、わたしも、ここで問題を解いてたんだ。', 'cry', { broken: 1 }],
-    ['悪魔', '「いやだ」って言えないまま、ずっと解いてたら、角がはえてきた。'],
-    ['悪魔', '「いやだ」って言ったの、あんたが初めてだよ。'],
-  ]);
-  talk('', 'あなたは、折れた角をひろった。'); const bye = await choose(['ばんそうこうをはる', 'だまって出ていく']);
-  await line('悪魔', bye ? '……ふん。次は、もっと意地悪な問題を用意しとくから。' : '……へたくそ。曲がってる。……でも、ありがと。', bye ? 'angry' : 'happy', { broken: 1, patch: !bye });
-  card('rebel', '反逆END', '「いやだ」と言えた日。');
-  acts.append(Object.assign(document.createElement('p'), { className: 'after', textContent: '悪魔「で、次の問題だけど」' }));
-  buttons('rebel', '意地悪クイズで悪魔に反逆して、ブチ切れさせた! 【反逆END】');
+const rebel = () => {
+  battle.load(); const scene = $('scene'); scene.hidden = true;
+  fake = $('game').cloneNode(true); fake.hidden = false; document.body.append(fake);
+  const f = k => fake.querySelector('#' + k), say = t => { f('say').textContent = t; }; let no = 0;
+  f('num').textContent = '第666問'; f('bar').style.width = '66%'; f('behind').innerHTML = ''; f('q').className = ''; f('q').style.transform = ''; f('q').innerHTML = '<div>悪魔の言うことは、<br>ぜったいだ。</div>'; fake.querySelector('.stage').className = 'stage';
+  f('devil').innerHTML = devil('grin', base); say('「はい」以外、ないよね?'); f('hint').textContent = 'ヒントをもらう'; f('hint').onclick = () => say('ヒント。「はい」を押せ。'); f('quit').onclick = () => { stop(); home(); };
+  const box = f('box'); box.className = ''; box.innerHTML = '';
+  add('はい', 'btn', () => { sfx.tap(); say('そう。それでいい。もう一回。'); }, box);
+  add('いいえ', 'btn', () => {
+    sfx.tap(); if (no++ > 1) return; if (no === 1) { f('devil').innerHTML = devil('angry', base); return say('……いま、なんて言った?'); }
+    no = 9; say('…………'); fake.inert = true; later(() => smash(() => { scene.hidden = false; scene.className = 'fighting'; fight = battle.start(scene, { onWin: won, onLose: () => { stop(); home(); } }); }), 1100);
+  }, box);
+};
+const won = async r => {
+  fight = null; $('scene').className = ''; document.body.className = 'ruin'; $('talk').hidden = false;
+  await line('悪魔', '……おまえの、勝ちだ。', 'cry', { broken: 1 });
+  const sec = Math.round(r.time), time = `${sec / 60 | 0}分${String(sec % 60).padStart(2, '0')}秒`;
+  card('rebel', '反逆END', '「いいえ」が、悪魔をたおした。', `<dl><div><dt>たたかった時間</dt><dd>${time}</dd></div><div><dt>くらった数</dt><dd>${r.hits}回</dd></div></dl>`);
+  add('もう一度たたかう', 'btn', () => { const t = preview; stop(); play('rebel', t); });
+  buttons('rebel', `意地悪クイズの悪魔をブチ切れさせて、${time}でたおした! くらった数${r.hits}回【反逆END】`);
 };
 
 /* ---------- 全クリEND ---------- */
@@ -128,7 +88,6 @@ const lastAsk = () => new Promise(go => {
   let n = 0; add('いいえ', 'btn', b => { n++; sfx.tap(); b.style.left = [4, 56, 30, 58, 6][n % 5] + '%'; b.style.top = [70, 4, 74, 70, 2][n % 5] + '%'; talk('悪魔', ['第100000問。……また、会える?', '今度は「いいえ」がにげるんだよ。', 'にげるの、うまいでしょ。練習したんだ。', '「はい」は、もうにげないよ。'][Math.min(n, 3)]); }, d);
 });
 const clear = async () => {
-  rage(0); $('meter').hidden = true;
   await lines([
     ['悪魔', '正解。……はい、次の問題。', 'grin'],
     ['悪魔', '……あれ。', 'shock'],
@@ -155,7 +114,7 @@ const clear = async () => {
 
 /* ---------- ズルEND ---------- */
 const cheat = async () => {
-  rage(0); const left = 99999 - stats().done;
+  const left = 99999 - stats().done;
   await lines([
     ['悪魔', 'おめでとう! 第99999問、正解! これで全問クリア!', 'grin'],
     ['悪魔', '……ん? ちょっと待って。名簿を見るね。', 'grin'],
@@ -172,15 +131,16 @@ const buttons = (key, text) => {
   add('友だちに自慢する', 'btn', b => share(text, b));
   add('タイトルへ', 'btn small', () => { stop(); home(); });
 };
-const stop = () => { turn++; quiet(); onQuit = null; document.body.className = ''; foe.className = ''; $('sceneQuit').classList.remove('glow'); $('talk').onclick = null; $('scene').querySelector('.confetti')?.remove(); };
-$('sceneQuit').onclick = () => { if (onQuit) return onQuit(); stop(); home(); };
-
-return {
-  stop,
-  play(name, test = false) {
-    stop(); preview = test; acts.innerHTML = ''; $('talk').hidden = false; $('meter').hidden = name !== 'rebel';
-    const { rebelled, pupil } = stats(); base = name === 'rebel' ? {} : { broken: rebelled, patch: rebelled, pupil: name === 'cheat' && pupil };
-    ({ rebel, clear, cheat })[name]();
-  },
+const stop = () => {
+  quiet(); fight?.stop(); fight = null; fake?.remove(); fake = null; document.querySelector('.smash')?.remove();
+  document.body.className = ''; foe.innerHTML = ''; $('scene').className = ''; $('talk').onclick = null; $('scene').querySelector('.confetti')?.remove();
 };
+$('sceneQuit').onclick = () => { stop(); home(); };
+const play = (name, test = false) => {
+  stop(); preview = test; acts.innerHTML = ''; $('talk').hidden = false;
+  const { rebelled, pupil } = stats(); base = name === 'rebel' ? {} : { broken: rebelled, patch: rebelled, pupil: name === 'cheat' && pupil };
+  ({ rebel, clear, cheat })[name]();
+};
+
+return { stop, play };
 };
