@@ -67,7 +67,16 @@ const button = (html, cls, fn, parent = box) => {
 const choices = (list, { keep, two, right = 0 } = {}) => () => {
   box.classList.toggle('two', !!two);
   const items = list.map((c, i) => ({ t: [].concat(c)[0], m: [].concat(c)[1], ok: i === right }));
-  (keep ? items : shuffle(items)).forEach(c => button(c.t, 'btn', () => c.ok ? ok() : ng(c.m)));
+  const decide = c => cur.tw === 'opposite' ? (c.ok ? ng() : ok()) : c.ok ? ok() : ng(c.m);
+  const made = (keep ? items : shuffle(items)).map(c => button(c.t, 'btn', () => {
+    if (cur.tw !== 'confirm') return decide(c);
+    // ゆさぶり。正解でもはずれでも同じことを言う
+    made.forEach(b => { b.hidden = true; });
+    say(shuffle(['え、それ? 本当に?', 'わたしなら変えるけどなあ。', 'みんな、別のを選んでたよ。'])[0]);
+    const d = document.createElement('div'); d.className = 'sure'; d.innerHTML = `<p>「${c.t}」でいい?</p>`; box.append(d);
+    button('これでいく', 'btn red', () => decide(c), d);
+    button('やっぱり変える', 'btn', () => { d.remove(); made.forEach(b => { b.hidden = false; }); }, d);
+  }));
 };
 // 問題の紙を指で動かせるようにする
 const draggable = () => {
@@ -220,7 +229,7 @@ const row = cls => { const d = document.createElement('div'); d.className = cls;
 const kinds = {
   choice(s) {
     if (s.pic) pic(s.pic);
-    choices(s.opts, { two: s.opts.length % 2 === 0 && s.opts.every(o => o.length <= 7) })();
+    choices(s.opts, { two: s.two || s.opts.length % 2 === 0 && s.opts.every(o => o.length <= 7) })();
   },
   styled(s) {
     const d = s.sizes ? row('sizes') : box;
@@ -295,13 +304,6 @@ const kinds = {
       Math.abs(t - s.t) <= s.tol ? ok(`${t.toFixed(2)}秒。いい体内時計だね。`) : ng(`${t.toFixed(2)}秒。${t < s.t ? 'せっかちだね。' : 'のんびりだね。'}`);
     });
   },
-  memory(s) {
-    const c = counter(s.show); c.classList.add('ink-' + s.c);
-    later(() => {
-      c.remove(); q.innerHTML = `<div>${s.q2}</div>`; say('はい、おしまい。で、質問。');
-      choices(s.opts, { two: s.opts.length === 4 })();
-    }, 3000);
-  },
   lights(s) {
     const on = [...s.on], d = row('tiles lights'); d.style.gridTemplateColumns = `repeat(${s.w},minmax(0,1fr))`; d.style.setProperty('--w', s.w);
     const tiles = on.map((_, i) => button('', '', () => { Quiz.near(i, s.w, s.h).forEach(j => { on[j] ^= 1; }); sfx.tap(); draw(); if (on.every(Boolean)) ok(); }, d));
@@ -320,15 +322,196 @@ const kinds = {
       const t = s.v.reduce((a, x, i) => a + (on[i] ? x : 0), 0); c.textContent = t; if (t === s.T) ok(`${s.v.filter((_, i) => on[i]).join('+')}=${s.T}。ぴったり。`);
     }, d).setAttribute('aria-pressed', false));
   },
-  steps(s) {
-    let v = 0, left = s.x + s.y; const c = counter(0), p = document.createElement('p'); p.className = 'left'; box.append(p);
-    const draw = () => { c.textContent = String(v).replace('-', '−'); p.textContent = `あと${left}回`; };
-    const add = d => { v += d; left--; sfx.tap(); draw(); if (v === s.T) ok(); else if (!left) ng(`${String(v).replace('-', '−')}になって、もう押せない。`); };
-    draw(); const d = row('pair');
-    button('+' + s.a, 'btn red big', () => add(s.a), d); button('−' + s.b, 'btn blue big', () => add(-s.b), d);
-    button('最初にもどす', 'btn small', () => { v = 0; left = s.x + s.y; draw(); });
+  dark(s) {
+    const d = row('dark'); let lit = null;
+    s.items.forEach((o, i) => { const b = button(o.t, '', () => { if (b.dataset.lit) i === s.a ? ok() : ng(); }, d); b.style.left = o.x + '%'; b.style.top = o.y + '%'; b.onkeydown = () => { b.dataset.lit = 1; }; });
+    const light = e => { const r = d.getBoundingClientRect(); lit = [e.clientX, e.clientY]; d.style.setProperty('--x', e.clientX - r.left + 'px'); d.style.setProperty('--y', e.clientY - r.top + 'px'); };
+    // 見えていない言葉を、まぐれで押してしまわないように
+    d.onpointerdown = e => { const b = e.target.closest('button'); if (b) { const near = lit && Math.hypot(e.clientX - lit[0], e.clientY - lit[1]) < 62; if (near) b.dataset.lit = 1; else delete b.dataset.lit; } light(e); };
+    d.onpointermove = light;
+  },
+  float(s) {
+    const d = row('sea'), p = s.move.map(m => [...m]);
+    const b = s.items.map((t, i) => button(t, 'btn', () => i === s.a ? ok() : ng(), d));
+    const step = () => p.forEach((m, i) => { for (const k of [0, 1]) { m[k] += m[k + 2]; const hi = k ? 78 : 66; if (m[k] < 0 || m[k] > hi) { m[k + 2] *= -1; m[k] = Math.max(0, Math.min(hi, m[k])); } } b[i].style.left = m[0] + '%'; b[i].style.top = m[1] + '%'; });
+    step(); every(step, 40);
+  },
+  flash(s) {
+    const c = counter('3'); c.classList.add('show');
+    ['2', '1', '', ...s.show.flatMap(e => [e, ''])].forEach((t, i) => { const at = i < 3 ? 500 + i * 500 : 1500 + (i - 3) / 2 * 700 + (i % 2 ? 200 : 100); later(() => { c.textContent = t; }, at); });
+    later(() => { c.remove(); ask(s); }, 1500 + s.show.length * 700 + 300);
+  },
+  memory(s) {
+    const d = pic(s.show);
+    later(() => { d.remove(); if (s.pic2) pic(s.pic2); ask(s); }, s.ms);
+  },
+  simon(s) {
+    const d = row('simon'); let k = 0, open = false;
+    const flash = (i, ms) => { t[i].classList.add('lit'); beep([[[330, 440, 550, 660][i], 0, .2, 'triangle']]); later(() => t[i].classList.remove('lit'), ms); };
+    const t = ['赤', '青', '緑', '黄'].map((c, i) => button('', 'c' + i, () => { if (!open) return; flash(i, 180); if (i !== s.input[k]) return ng(); if (++k === s.input.length) ok(); }, d));
+    t.forEach((b, i) => b.setAttribute('aria-label', ['赤', '青', '緑', '黄'][i]));
+    s.seq.forEach((i, n) => later(() => flash(i, 380), 900 + n * 620));
+    later(() => { open = true; say('どうぞ。'); }, 900 + s.seq.length * 620);
+  },
+  cells(s) {
+    if (s.pic) pic(s.pic);
+    const d = row('tiles board' + (s.cols === 2 ? ' words' : '')); d.style.gridTemplateColumns = `repeat(${s.cols},minmax(0,1fr))`;
+    s.cells.forEach((t, i) => { const b = button(t, s.s === i ? 'from' : t === '×' ? 'batsu' : '', () => i === s.a ? ok() : ng(), d); if (s.bg) { b.style.background = s.bg[i]; b.setAttribute('aria-label', i + 1); } else if (!t) b.setAttribute('aria-label', `空き ${i + 1}`); });
+  },
+  peek(s) {
+    let left = 4; const w = row('peek'); w.innerHTML = `<span>${s.opts[0]}</span>`;
+    const d = document.createElement('div'); w.append(d);
+    for (let i = 0; i < 16; i++) button('', '', b => { if (!left) return say('もうめくれないよ。'); left--; b.style.visibility = 'hidden'; sfx.tap(); say(left ? `あと${left}まい。` : 'さあ、答えは?'); }, d).setAttribute('aria-label', `${i + 1}まい目をめくる`);
+    choices(s.opts, { two: 1 })();
+  },
+  form(s) {
+    const v = s.rows.map(o => o.on), d = row('form');
+    s.rows.forEach((o, i) => { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" id="opt${i}"${o.on ? ' checked' : ''}><span>${o.t}</span>`; l.firstChild.onchange = e => { v[i] = +e.target.checked; sfx.tap(); }; d.append(l); });
+    const p = document.createElement('p'); p.className = 'left'; p.textContent = 'チェックを外すと、逆の意味になります。'; box.append(p);
+    button('決定', 'btn red', () => s.rows.every((o, i) => o.want === v[i]) ? ok() : ng());
+  },
+  ads(s) {
+    let k = 0; const d = row('ad');
+    const draw = () => {
+      const o = s.items[k]; d.innerHTML = `<small>広告 ${k + 1}/3</small><strong>${o.t}</strong>`;
+      const g = document.createElement('div'); d.append(g);
+      o.b.forEach((t, i) => button(t, 'btn', () => { if (i !== o.a) return ng(); sfx.tap(); if (++k === s.items.length) ok(); else draw(); }, g));
+    };
+    draw();
+  },
+  mole(s) {
+    let k = 0, hit = 0; const d = row('tiles holes'), c = document.createElement('p'); c.className = 'left'; box.append(c);
+    const cell = Array.from({ length: 9 }, () => button('', '', b => { if (!b.textContent) return; if (b.textContent !== s.good) return ng(); b.textContent = ''; b.className = ''; sfx.tap(); count(++hit); if (hit >= s.n) ok(); }, d));
+    const count = n => { c.textContent = `${n} / ${s.n}回`; }; count(0);
+    every(() => { cell.forEach(b => { b.textContent = ''; b.className = ''; }); const [i, g] = s.seq[k++ % s.seq.length]; cell[i].textContent = g ? s.good : s.bad; cell[i].className = 'up'; }, 950);
+  },
+  signal(s) {
+    let color = '', k = 0; const b = button('まだ', 'btn big lamp white', () => color === 'blue' ? ok() : ng());
+    const next = () => { const [c, t, ms] = s.seq[k++ % s.seq.length]; color = c; b.className = 'btn big lamp ' + c; b.textContent = t; later(next, ms); };
+    later(next, 800);
+  },
+  arrows(s) {
+    let k = 0; const c = counter(''), p = document.createElement('p'); p.className = 'left'; box.append(p);
+    const draw = () => { c.textContent = '↑→↓←'[s.seq[k][0]]; c.className = 'count sign ' + (s.seq[k][1] ? 'red' : 'blue'); p.textContent = `あと${s.seq.length - k}回`; };
+    pad(i => { const [d, red] = s.seq[k]; if (i !== (red ? (d + 2) % 4 : d)) return ng(); sfx.tap(); if (++k === s.seq.length) return ok(); draw(); }); draw();
+  },
+  janken(s) {
+    let k = 0; const H = ['✊', '✌️', '✋'], G = ['勝て', '負けろ', 'あいこにしろ'], c = counter(''), p = document.createElement('p'); p.className = 'order'; box.append(p);
+    const draw = () => { c.textContent = H[s.seq[k][0]]; p.textContent = `${G[s.seq[k][1]]}(あと${s.seq.length - k}回)`; };
+    const d = row('three');
+    // グー0 はチョキ1に勝ち、チョキ1はパー2に勝ち、パー2はグー0に勝つ
+    H.forEach((h, i) => button(h, 'btn hand', () => { const [e, g] = s.seq[k]; if (i !== [(e + 2) % 3, (e + 1) % 3, e][g]) return ng(); sfx.tap(); if (++k === s.seq.length) return ok(); draw(); }, d).setAttribute('aria-label', ['グー', 'チョキ', 'パー'][i])); draw();
+  },
+  mash(s) {
+    let n = 0; const c = counter(`0 / ${s.n}`); c.classList.add('small');
+    const b = button(s.a, 'btn red hold', () => {
+      if (!n) { later(() => ng(`${n}回しか押せてない。`), s.s * 1000); later(() => { b.textContent = s.b; }, s.s * 400); }
+      c.textContent = `${++n} / ${s.n}`; sfx.tap(); if (n >= s.n) ok();
+    });
+    say('1回目を押したら、スタート。');
+  },
+  cups(s) {
+    const d = row('cups'), pos = [0, 1, 2], c = pos.map(i => button(`<i>${i === s.s ? s.item : ''}</i><svg viewBox="0 0 80 90"><path d="M20 6h40l14 74q-34 12-68 0z" fill="#e5202b" stroke="#1c1410" stroke-width="5" stroke-linejoin="round"/><path d="M12 58q28 9 56 0" fill="none" stroke="#fff" stroke-width="6"/></svg>`, 'open', () => { if (!ready) return; pos[i] === s.a ? ok() : ng(); }, d));
+    let ready = false; const put = () => c.forEach((b, i) => { b.style.left = pos[i] * 34 + '%'; b.setAttribute('aria-label', `カップ ${pos[i] + 1}`); }); put();
+    later(() => c.forEach(b => { b.className = ''; }), 1100);
+    s.sw.forEach(([a, b], n) => later(() => { const i = pos.indexOf(a), j = pos.indexOf(b); pos[i] = b; pos[j] = a; put(); }, 1700 + n * 480));
+    later(() => { ready = true; say('さあ、どれ?'); }, 1700 + s.sw.length * 480 + 200);
+  },
+  maze(s) {
+    let at = 0; const d = row('maze'), D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const t = s.open.map((o, i) => { const e = document.createElement('span'); e.style.borderStyle = [0, 1, 2, 3].map(k => o >> k & 1 ? 'none' : 'solid').join(' '); d.append(e); return e; });
+    const draw = () => t.forEach((e, i) => { e.textContent = i === at ? '😈' : i === t.length - 1 ? '🚪' : ''; }); draw();
+    pad(i => { const r = s.map[i]; if (!(s.open[at] >> r & 1)) { say('いたっ。壁だよ。'); return; } at += D[r][0] + D[r][1] * s.w; sfx.tap(); draw(); if (at === t.length - 1) ok(); });
+  },
+  slide(s) {
+    let v = [...s.start]; const d = row('tiles kana'); d.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))';
+    const draw = () => { d.innerHTML = ''; v.forEach((x, i) => { const b = button(x === 5 ? '' : s.word[x], x === 5 ? 'hole' : '', () => { const e = v.indexOf(5); if (!Quiz.near(e, 3, 2).slice(1).includes(i)) return; [v[e], v[i]] = [v[i], v[e]]; sfx.tap(); draw(); if (v.every((x, i) => s.word[x] === s.word[i])) ok(); }, d); if (x === 5) b.setAttribute('aria-label', '空き'); }); };
+    draw(); button('最初にもどす', 'btn small', () => { v = [...s.start]; draw(); });
+  },
+  pairs(s) {
+    let up = [], miss = 0, busy = true, found = 0; const d = row('tiles cards');
+    const c = s.cards.map((t, i) => button(t, 'up', b => {
+      if (busy || b.className) return; b.className = 'up'; b.textContent = t; sfx.tap(); up.push(i); if (up.length < 2) return;
+      const [x, y] = up; up = [];
+      if (s.cards[x] === s.cards[y]) { found += 2; if (found === s.cards.length) ok(); return; }
+      if (++miss > 4) return ng(); say(`ちがうよ。あと${5 - miss}回でアウト。`); busy = true; later(() => { hide(x); hide(y); busy = false; }, 700);
+    }, d));
+    const hide = i => { c[i].className = ''; c[i].textContent = ''; c[i].setAttribute('aria-label', `カード ${i + 1}`); };
+    later(() => { s.cards.forEach((_, i) => hide(i)); busy = false; }, 1800);
+  },
+  path(s) {
+    let p = [s.s]; const d = row('tiles path'), goal = s.w * s.h - s.block.length;
+    const t = Array.from({ length: s.w * s.h }, (_, i) => button('', '', () => go(i), d));
+    const go = i => {
+      if (s.block.includes(i)) return; if (i === p.at(-2)) p.pop(); else if (p.includes(i) || !Quiz.near(p.at(-1), s.w, s.h).slice(1).includes(i)) return; else p.push(i);
+      sfx.tap(); draw(); if (p.length === goal) ok();
+    };
+    const draw = () => t.forEach((b, i) => { const k = p.indexOf(i); b.className = s.block.includes(i) ? 'hole' : k < 0 ? '' : 'on'; b.textContent = i === p.at(-1) ? '😈' : k >= 0 ? '・' : ''; b.setAttribute('aria-label', `${i + 1}`); });
+    d.onpointermove = e => { if (!e.buttons || !live) return; const i = t.indexOf(document.elementFromPoint(e.clientX, e.clientY)); if (i >= 0 && i !== p.at(-1) && i !== p.at(-2)) go(i); };
+    d.onpointerdown = e => { if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId); };
+    draw(); button('最初にもどす', 'btn small', () => { p = [s.s]; draw(); });
+  },
+  slider(s) {
+    const f = v => s.m ? (v + s.o) % 101 : 100 - v, c = counter(f(50)), i = document.createElement('input');
+    i.type = 'range'; i.id = 'knob'; i.min = 0; i.max = 100; i.value = 50; i.setAttribute('aria-label', 'つまみ'); i.oninput = () => { c.textContent = f(+i.value); }; box.append(i);
+    const d = row('pair'); [['◀', -1], ['▶', 1]].forEach(([t, k]) => button(t, 'btn', () => { i.value = +i.value + k; i.oninput(); }, d).setAttribute('aria-label', k < 0 ? '左へ少し' : '右へ少し'));
+    button('決定', 'btn red', () => f(+i.value) === s.t ? ok() : ng());
+  },
+  type(s) {
+    let n = 0; const c = document.createElement('p'); c.className = 'typed'; box.append(c); const d = row('tiles keys');
+    const draw = () => { c.textContent = s.w.slice(0, n) + '_'.repeat(s.w.length - n); d.innerHTML = ''; (n ? shuffle(s.keys) : s.keys).forEach(k => button(k, '', () => { if (k !== s.w[n]) return ng(); n++; sfx.tap(); if (n === s.w.length) return ok(); draw(); }, d)); }; draw();
+  },
+  all(s) {
+    let left = s.hits.length; const d = row('tiles emoji');
+    s.items.forEach((t, i) => button(t, '', b => { if (!s.hits.includes(i)) return ng(); b.disabled = true; b.className = 'on'; sfx.tap(); if (!--left) ok(); }, d));
+  },
+  wires(s) {
+    pic(s.pic); const d = row('wires'), C = { '赤': 'red', '青': 'blue', '緑': 'green', '黄': 'yellow', '黒': 'black', '白': 'white' };
+    s.c.forEach((t, i) => button(`<i></i><b>${t}</b>`, C[t], () => i === s.a ? ok() : ng(), d));
+  },
+  switches(s) {
+    let v = 0; const d = row('lamps'), l = Array.from({ length: 5 }, () => { const e = document.createElement('i'); d.append(e); return e; }), g = row('tiles sw');
+    const draw = () => l.forEach((e, i) => { e.className = v >> i & 1 ? 'on' : ''; });
+    s.m.forEach((m, i) => button('ABCD'[i], '', b => { v ^= m; b.classList.toggle('on'); sfx.tap(); draw(); if (v === 31) ok(); }, g)); draw();
+  },
+  tubes(s) {
+    let t = s.t, from = -1; const d = row('tubes'); const draw = () => { d.innerHTML = ''; t.forEach((x, i) => button(x.map(c => `<i class="c${c}"></i>`).join(''), i === from ? 'on' : '', () => tap(i), d).setAttribute('aria-label', `入れもの ${i + 1}`)); };
+    const tap = i => { if (from < 0) { if (!t[i].length) return; from = i; return draw(); } const u = Quiz.pour(t, from, i); if (u) t = u; else if (i !== from) say('そこには入らないよ。'); from = -1; sfx.tap(); draw(); if (t.every(x => !x.length || x.length === 3 && new Set(x).size === 1)) ok(); };
+    draw(); button('最初にもどす', 'btn small', () => { t = s.t; from = -1; draw(); }); say('入れものを押して、次に、うつす先を押す。');
+  },
+  nim(s) {
+    let n = s.n, busy = false; const d = pic(''), draw = () => { d.innerHTML = `<div class="pile">${s.e.repeat(n)}</div><p class="left">のこり${n}こ</p>`; }; draw(); const g = row('tiles sw'); g.style.gridTemplateColumns = `repeat(${s.m},minmax(0,1fr))`;
+    for (let k = 1; k <= s.m; k++) button(`${k}こ`, '', () => {
+      if (busy || k > n) return; n -= k; draw(); sfx.tap();
+      if (!n) return s.lose ? ng('最後の1こ、いただいてくれてありがとう。') : ok();
+      busy = true; say('ふむふむ…。');
+      later(() => { const t = Math.min(n, (n - (s.lose ? 1 : 0)) % (s.m + 1) || 1); n -= t; draw(); say(`わたしは${t}こ。`); busy = false; if (!n) s.lose ? ok() : ng('最後の1こは、わたしのもの。'); }, 650);
+    }, g);
   },
 };
+// あとから質問が出る問題
+const ask = s => { q.innerHTML = `<div>${s.q2}</div>`; say('はい、おしまい。で、質問。'); choices(s.opts, { two: s.opts.length === 4 && s.opts.every(o => o.length <= 7) })(); };
+// 上下左右のボタン
+const pad = fn => { const d = row('pad'); [...'↑→↓←'].forEach((t, i) => button(t, 'btn k' + i, () => fn(i), d).setAttribute('aria-label', ['上', '右', '下', '左'][i])); };
+
+/* ---------- じゃま ---------- */
+const twists = {
+  timer() {
+    const c = document.createElement('div'); c.className = 'limit'; c.innerHTML = '<i></i>'; box.prepend(c); let t = 150;
+    every(() => { c.firstChild.style.width = --t / 1.5 + '%'; if (t <= 0) ng('時間切れ。15秒って言ったでしょ。'); }, 100);
+  },
+  cover() {
+    let n = 4; const b = button(devil('grin'), 'cover', () => { n--; sfx.tap(); say(['', 'わかった、わかった。', 'やめて、落ちる!', 'くすぐったい!'][n]); b.style.transform = `translate(${(4 - n) % 2 * 12 - 6}%,${(4 - n) * 5}%) rotate(${(4 - n) * 9}deg)`; if (!n) { b.remove(); say('どいてあげたよ。'); } });
+    b.setAttribute('aria-label', 'じゃまな悪魔');
+  },
+  swap() { every(() => { shuffle([...box.querySelectorAll('.btn')]).forEach(b => box.append(b)); }, 2200); },
+  flip() { stageEl.classList.add('flip'); },
+  mirror() { stageEl.classList.add('mirror'); },
+  blink() { every(() => box.classList.toggle('gone'), 1000); },
+  vanish() { later(() => { q.innerHTML = '<div>(問題文は<br>かたづけました)</div>'; }, 2600 + q.textContent.length * 70); },
+  opposite() {}, confirm() {},
+};
+const stageEl = document.querySelector('.stage');
 
 /* ---------- 進行 ---------- */
 const MAX = Quiz.MAX, SIZE = 20; // 20問で1ステージ
@@ -353,7 +536,7 @@ function open(i) { run.i = i; stumbled = false; hintedAt = 0; cur = stageAt(i); 
 function play() {
   stopTimers();
   show('game');
-  box.className = ''; box.innerHTML = ''; $('behind').innerHTML = '';
+  box.className = ''; box.innerHTML = ''; $('behind').innerHTML = ''; stageEl.className = 'stage';
   q.className = ''; q.style.transform = ''; q.onpointerdown = q.onpointermove = q.onpointerup = q.onpointercancel = null;
   q.innerHTML = `<div>${cur.q}</div>`;
   $('devil').innerHTML = devil('grin');
@@ -363,6 +546,7 @@ function play() {
   say(cur.say);
   live = true; t0 = performance.now();
   cur.play();
+  if (cur.tw) twists[cur.tw]();
   if (hintedAt) say(hintText());
 }
 const hintText = () => typeof cur.hint === 'function' ? cur.hint() : cur.hint;

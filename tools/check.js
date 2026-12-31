@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const Quiz = require('../generator.js'), file = path.join(__dirname, '../salts.js');
 const fix = process.argv.includes('--fix'), salts = {}, seen = new Map(), bad = [], count = {}, dups = {};
-const sig = s => JSON.stringify([s.kind, s.q, s.q2, s.pic, s.opts && [s.opts[0], ...s.opts.slice(1).sort()], s.items, s.n, s.x, s.y, s.a, s.b, s.c, s.at, s.show, s.seq, s.s, s.spots, s.yes, s.label, s.h, s.tol, s.on, s.v, s.shown && s.shown.slice(0, s.n + 1)]);
+const sig = s => { const { type, say, hint, no, why, tw, sol, ps, ...x } = s; if (tw === 'opposite') x.q = x.q.replace(/^.*?<br>/, ''); if (x.opts) x.opts = [x.opts[0], ...x.opts.slice(1).sort()]; if (x.shown) x.shown = x.shown.slice(0, x.n + 1); return JSON.stringify(x); };
 for (let n = Quiz.FIRST; n <= Quiz.MAX; n++) {
   let s = fix ? Quiz.make(n, 0) : Quiz.make(n), k = sig(s), t = 0;
   while (seen.has(k)) { dups[s.type] = (dups[s.type] || 0) + 1; if (!fix || ++t > 300) { bad.push(`${n} は ${seen.get(k)} と同じ (${s.type})`); break; } s = Quiz.make(n, t); k = sig(s); }

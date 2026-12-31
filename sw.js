@@ -1,5 +1,5 @@
 // つながるときは最新版、つながらないときは保存した版を使う
-const CACHE = 'ijiwaru-quiz-v1';
+const CACHE = 'ijiwaru-quiz-v2';
 const FILES = ['./', 'style.css', 'riddles.js', 'salts.js', 'generator.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

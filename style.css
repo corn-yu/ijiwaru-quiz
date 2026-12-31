@@ -65,6 +65,14 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 .whisper{border:0;background:none;min-height:44px;font-size:14px;justify-self:end}
 #hint{margin-bottom:4px}
 
+/* じゃま */
+.stage.flip .slot,.stage.flip #box{transform:rotate(180deg)}
+.stage.mirror .slot,.stage.mirror #box{transform:scaleX(-1)}
+#box.gone{opacity:0}
+.cover{position:absolute;z-index:5;inset:-14px 0 auto;margin:auto;width:min(92%,300px);border:0;background:none;padding:0;transition:transform .15s}
+.limit{grid-column:1/-1;height:12px;border:3px solid var(--ink);border-radius:8px;background:var(--paper);overflow:hidden}.limit i{display:block;height:100%;width:100%;background:var(--ink)}
+.sure{grid-column:1/-1;display:grid;gap:14px}.sure p{text-align:center;font-weight:800;font-size:20px}
+
 /* 判定 */
 dialog{position:fixed;inset:auto 0 0;width:100%;max-width:480px;margin:0 auto;border:4px solid var(--ink);border-bottom:0;border-radius:28px 28px 0 0;color:var(--ink);background:var(--paper);
   padding:0 22px max(26px,env(safe-area-inset-bottom));text-align:center;overflow:visible}
@@ -75,7 +83,7 @@ dialog[open]{animation:up .22s ease-out}
 dialog h2{font-size:42px;line-height:1.1;margin-top:10px;color:var(--red)}
 dialog.ok{background:var(--sun)}dialog.ok h2{color:var(--ink)}
 dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
-.pic,.tiles,.pair,.count,.left,#box.two>.pic{grid-column:1/-1}
+.dark,.sea,.simon,.peek,.form,.ad,.pic,.tiles,.pair,.count,.left,#box.two>.pic{grid-column:1/-1}
 .pic{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:10px 12px}
 .lines{display:grid;gap:4px;font-weight:800;text-align:center}
 .cells{display:grid;font:800 22px/1.5 var(--text);text-align:center;font-variant-numeric:tabular-nums}
@@ -103,5 +111,70 @@ dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
 #jump input::placeholder{color:#75685c;opacity:1}
 #jumpNote:empty,#best:empty{display:none}
 #home .hero{width:min(58%,230px)}
-@media(max-height:700px){#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
+/* 遊びごとの見た目 */
+.show{font-size:92px;min-height:1.2em}
+.count.small{font-size:44px}
+.dark{position:relative;height:300px;border:4px solid var(--ink);border-radius:20px;overflow:hidden;background:#fff6c9;touch-action:none;--x:-200px;--y:-200px}
+.dark::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 62px at var(--x) var(--y),transparent 60%,#0d0907)}
+.dark button{position:absolute;width:30%;min-height:44px;border:0;background:none;padding:0;font:400 18px/1 var(--title);touch-action:none}
+.sea{position:relative;height:290px}.sea .btn{position:absolute;width:34%}
+.simon{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,280px);margin:auto}
+.simon button{aspect-ratio:1.15;border:4px solid var(--ink);border-radius:20px;opacity:.45}
+.simon button.lit{opacity:1;box-shadow:0 0 0 6px var(--paper)}
+.c0{background:var(--red)}.c1{background:var(--blue)}.c2{background:var(--green)}.c3{background:#fff06a}.c4{background:#fff}
+.board button{aspect-ratio:1.12;min-height:0;font-size:20px;padding:0}
+.board.words button{aspect-ratio:auto;min-height:44px;font-size:18px}
+.board .from{background:var(--red);color:#fff}.board .batsu{color:var(--blue)}
+.peek{position:relative;width:min(56%,200px);aspect-ratio:1;margin:auto;border:4px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--paper);display:grid;place-items:center}
+.peek>span{font-size:128px;line-height:1}
+.peek>div{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.peek button{border:1px solid var(--sun);background:var(--ink);padding:0}
+.form{display:grid;gap:8px}
+.form label{display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 14px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-weight:800;line-height:1.35}
+.form input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--red)}
+.ad{border:4px solid var(--ink);border-radius:18px;background:#fff06a;padding:12px;display:grid;gap:8px;text-align:center}
+.ad small{font-size:13px}.ad strong{font:400 21px/1.4 var(--title);padding-block:6px}
+.ad div{display:grid;gap:9px}.ad .btn{font-size:16px;min-height:46px;padding:6px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+.holes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.holes button{min-height:76px;background:#5a2d12;border-width:3px;border-radius:22px}.holes .up{background:var(--paper)}
+.lamp{min-height:150px;border-radius:30px;font-size:34px}
+.btn.white{background:#fff}
+.sign{line-height:1}
+.count.sign{width:110px;height:110px;margin:auto;padding:0;display:grid;place-items:center;border-radius:24px;color:#fff;font-size:66px}
+.count.sign.red{background:var(--red)}.count.sign.blue{background:var(--blue)}
+.order{text-align:center;font:400 25px/1.2 var(--title)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.hand{font-size:38px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center}
+.pad .btn{min-height:52px;padding:0;font-size:24px}.pad .k0{grid-area:1/2}.pad .k3{grid-area:2/1}.pad .k2{grid-area:2/2}.pad .k1{grid-area:2/3}
+.cups{position:relative;height:150px;margin-top:24px}
+.cups button{position:absolute;bottom:0;width:32%;border:0;background:none;padding:0;transition:left .4s ease-in-out}
+.cups svg{position:relative;transition:transform .35s}.cups .open svg{transform:translateY(-46px)}
+.cups i{position:absolute;left:0;right:0;bottom:8px;font:34px/1 var(--text)}.cups button:not(.open) i{visibility:hidden}
+.maze{display:grid;grid-template-columns:repeat(5,1fr);width:min(76%,240px);margin:auto;background:var(--paper);border:3px solid var(--ink)}
+.maze span{aspect-ratio:1;border:2px solid var(--ink);display:grid;place-items:center;font-size:25px;line-height:1}
+.kana button{min-height:74px;font:400 30px/1 var(--title);border-width:3px}
+.tiles .hole{background:none;border-style:dashed;opacity:.5}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.cards button{min-height:76px;font-size:36px;background:var(--red);border-width:3px}.cards .up{background:var(--paper)}
+.path{grid-template-columns:repeat(4,minmax(0,1fr));width:min(84%,270px);margin:auto;touch-action:none}.path button{aspect-ratio:1;font-size:28px;touch-action:none}
+#knob{width:100%;height:48px;margin:0;accent-color:var(--red)}
+.typed{text-align:center;font:400 34px/1.2 var(--title);letter-spacing:.12em}
+.keys button{min-height:52px}
+.emoji{grid-template-columns:repeat(4,minmax(0,1fr))}.emoji button{min-height:62px;font-size:33px}
+.wires{display:grid;grid-template-columns:repeat(5,1fr);height:170px;border-block:14px solid var(--ink)}
+.wires button{border:0;background:none;padding:0;display:grid;justify-items:center;position:relative}
+.wires i{width:18px;height:100%;border-inline:3px solid var(--ink);background:currentColor}
+.wires b{position:absolute;top:50%;translate:0 -50%;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:0 8px}
+.wires .red{color:var(--red)}.wires .blue{color:var(--blue)}.wires .green{color:var(--green)}.wires .yellow{color:#fff06a}.wires .black{color:var(--ink)}.wires .white{color:#fff}
+.lamps{display:flex;justify-content:space-between;padding:0 4%}.lamps i{width:46px;height:46px;border:4px solid var(--ink);border-radius:50%;background:#6b5a4c}.lamps .on{background:#fffbd0;box-shadow:0 0 0 7px var(--red)}
+.sw{grid-template-columns:repeat(4,minmax(0,1fr))}.sw button{min-height:60px;border-width:3px}
+.tubes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tubes button{height:160px;border:4px solid var(--ink);border-top:0;border-radius:0 0 24px 24px;background:rgb(255 255 255/.55);padding:0;overflow:hidden;display:flex;flex-direction:column-reverse}
+.tubes i{height:31%;width:100%;border-top:3px solid var(--ink)}.tubes .on{transform:translateY(-12px);background:var(--paper)}
+.pile{font-size:25px;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.overlap{display:grid;place-items:center;height:130px;font:500 112px/1 var(--text)}.overlap span{grid-area:1/1}
+.slit{position:relative;width:130px;height:130px;margin:auto;display:grid;place-items:center;overflow:hidden;font:800 112px/1 var(--text)}.slit i{position:absolute;inset:0}
+.mini{display:grid;grid-template-columns:repeat(3,20px);gap:2px;justify-content:center;margin:auto}.mini b{width:20px;height:20px;border:2px solid var(--ink);background:#fff}.mini .on{background:var(--ink)}
+.pic svg{max-width:270px;margin:auto}
+
+@media(max-height:700px){.path{width:216px}.board button{aspect-ratio:1.45}.board.words button{min-height:38px}.pic svg{max-width:205px}.maze{width:190px}.pad .btn{min-height:44px!important}.dark{height:270px}.sea{height:250px}.ad{padding:8px;gap:4px}.ad strong{padding-block:2px;font-size:18px}.ad .btn{min-height:42px!important}.wires{height:140px}.cells{font-size:19px}#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
