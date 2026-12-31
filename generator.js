@@ -4,6 +4,8 @@
 var Quiz = (() => {
 const MAX = 99999, FIRST = 21;
 const riddles = typeof RIDDLES !== 'undefined' ? RIDDLES : require('./riddles.js');
+const node = typeof WordGames === 'undefined', { WordGames: makeWords, OneOff: makeOnce } = node ? require('./wordgames.js') : { WordGames, OneOff };
+const BOOK = node ? require('./words.js') : WORDBOOK, facts = node ? require('./facts.js') : FACTS, more = node ? require('./riddles2.js') : RIDDLES2;
 const salts = typeof SALTS !== 'undefined' ? SALTS : (() => { try { return require('./salts.js'); } catch { return {}; } })();
 
 /* ---------- 乱数 ---------- */
@@ -433,8 +435,12 @@ const twist = (n, s) => {
 };
 
 /* ---------- 番号 → 問題 ---------- */
-const K = TYPES.length, Q4 = Math.ceil(K / 4), mixed = rng(2027).sh(riddles), order = rng(99).sh(range(K)), perms = new Map();
-// 手書きの問題は、第22問から1問おき
+const PLAY = TYPES.length; TYPES.push(...makeWords({ pick, range, BOOK, FACTS: facts }));
+const old = rng(2027).sh(riddles).map(x => ['なぞなぞ', '音、書かれていないこと、思いこみ。どれかがあやしい。', 'ざんねん。頭をやわらかくして。', pick(x[0], x[1], x.slice(2, 5), x[5])]);
+const mixed = [...old, ...rng(515).sh(makeOnce({ pick, rng, RIDDLES2: more, FACTS: facts }))];
+// 言葉のパズルが続かないように、体を使う遊びのあいだに入れる
+const K = TYPES.length, Q4 = Math.ceil(K / 4), order = (() => { const a = rng(99).sh(range(PLAY)), b = rng(98).sh(range(K - PLAY)).map(i => i + PLAY), out = [], m = b.length; for (let i = 0; i < K; i++) out.push(Math.floor((i + 1) * m / K) > Math.floor(i * m / K) ? b.pop() : a.pop()); return out; })(), perms = new Map();
+// 一度しか出さない問題は、第22問から1問おき
 const riddleAt = n => { const k = n - 22; return k >= 0 && k % 2 === 0 && k / 2 < mixed.length ? mixed[k / 2] : null; };
 // 型は K 問でひとまわり。4つの組の中だけでまぜるので、同じ型は K の3/4問より近くには出ない
 const typeOf = n => {
@@ -444,11 +450,11 @@ const typeOf = n => {
 };
 const make = (n, salt = salts[n] || 0) => {
   const x = riddleAt(n), r = rng(n + salt * 100003), say = r.p(SAYS);
-  if (x) return twist(n, { ...pick(x[0], x[1], x.slice(2, 5), x[5]), type: 'なぞなぞ', say, hint: '音、書かれていないこと、思いこみ。どれかがあやしい。', no: 'ざんねん。頭をやわらかくして。' });
+  if (x) return twist(n, { ...x[3], type: x[0], say, hint: x[1], no: x[2] });
   const [type, hint, no, f] = TYPES[typeOf(n)];
   for (let i = 0; i < 20000; i++) { const s = f(r); if (s) return twist(n, { type, say, hint, no, ...s }); }
   throw Error('作れない問題: ' + n);
 };
-return { MAX, FIRST, TYPES: TYPES.map(t => t[0]), RIDDLES: riddles.length, make, near, pour };
+return { MAX, FIRST, TYPES: TYPES.map(t => t[0]), RIDDLES: riddles.length + more.length, ONCE: mixed.length, make, near, pour };
 })();
 if (typeof module !== 'undefined') module.exports = Quiz;

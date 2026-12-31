@@ -89,6 +89,13 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 .confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}.confetti i{position:absolute;top:-24px;width:10px;height:16px;animation:fall 5s linear infinite}
 @keyframes fall{to{transform:translateY(calc(100vh + 40px)) rotate(700deg)}}
 
+/* 言葉のパズル */
+.wide{font:400 clamp(24px,8vw,36px)/1.3 var(--title);text-align:center;overflow-wrap:anywhere}.wide.emo{font-size:46px;letter-spacing:.12em}
+#box.emo .btn{font-size:44px;line-height:1.2}
+.pic .ring{width:min(56%,200px)}
+.half{font:400 46px/1.2 var(--title);text-align:center}.half.top{clip-path:inset(0 0 43% 0)}.half.low{clip-path:inset(43% 0 0 0)}
+.stack{display:grid;place-items:center;height:130px}.stack b{grid-area:1/1;font:500 116px/1 var(--text);mix-blend-mode:multiply;color:#ff5a5a}.stack b:nth-child(2){color:#4aa8ff}.stack b:nth-child(3){color:#ffc51f}.stack b:nth-child(4){color:#59c96b}.stack.mir{transform:scaleX(-1)}
+
 /* 悪魔の事件 */
 .scar{position:fixed;inset:0;z-index:-1;pointer-events:none}.scar svg{width:100%;height:100%}.scar path{fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:bevel}
 .raid-fist{position:fixed;z-index:15;pointer-events:none;transform:translateY(-120vh)}.raid-fist::before{content:"";position:absolute;left:22%;right:22%;bottom:99%;height:100vh;background:linear-gradient(90deg,#7a0815 58%,#4b0510 58%);border:solid #120306;border-width:0 6px}
@@ -105,6 +112,7 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 .stage.mirror .slot,.stage.mirror #box{transform:scaleX(-1)}
 #box.gone{opacity:0}
 .cover{position:absolute;z-index:5;inset:-14px 0 auto;margin:auto;width:min(92%,300px);border:0;background:none;padding:0;transition:transform .15s}
+#hint{position:relative;z-index:6}
 .limit{grid-column:1/-1;height:12px;border:3px solid var(--ink);border-radius:8px;background:var(--paper);overflow:hidden}.limit i{display:block;height:100%;width:100%;background:var(--ink)}
 .sure{grid-column:1/-1;display:grid;gap:14px}.sure p{text-align:center;font-weight:800;font-size:20px}
 
@@ -211,5 +219,5 @@ dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
 .mini{display:grid;grid-template-columns:repeat(3,20px);gap:2px;justify-content:center;margin:auto}.mini b{width:20px;height:20px;border:2px solid var(--ink);background:#fff}.mini .on{background:var(--ink)}
 .pic svg{max-width:270px;margin:auto}
 
-@media(max-height:700px){#foe{width:34%}#talk{min-height:104px;padding:18px 14px 12px}#talk p{font-size:17px}#acts{margin-top:18px;gap:10px}.path{width:216px}.board button{aspect-ratio:1.45}.board.words button{min-height:38px}.pic svg{max-width:205px}.maze{width:190px}.pad .btn{min-height:44px!important}.dark{height:270px}.sea{height:250px}.flyer{padding:8px;gap:4px}.flyer strong{padding-block:2px;font-size:18px}.flyer .btn{min-height:42px!important}.wires{height:140px}.cells{font-size:19px}#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
+@media(max-height:700px){.pic .ring{width:44%}#foe{width:34%}#talk{min-height:104px;padding:18px 14px 12px}#talk p{font-size:17px}#acts{margin-top:18px;gap:10px}.path{width:216px}.board button{aspect-ratio:1.45}.board.words button{min-height:38px}.pic svg{max-width:205px}.maze{width:190px}.pad .btn{min-height:44px!important}.dark{height:270px}.sea{height:250px}.flyer{padding:8px;gap:4px}.flyer strong{padding-block:2px;font-size:18px}.flyer .btn{min-height:42px!important}.wires{height:140px}.cells{font-size:19px}#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

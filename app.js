@@ -254,7 +254,7 @@ const counter = t => { const c = document.createElement('p'); c.className = 'cou
 const row = cls => { const d = document.createElement('div'); d.className = cls; box.append(d); return d; };
 const kinds = {
   choice(s) {
-    if (s.pic) pic(s.pic);
+    if (s.pic) pic(s.pic); if (s.big) box.classList.add('emo');
     choices(s.opts, { two: s.two || s.opts.length % 2 === 0 && s.opts.every(o => o.length <= 7) })();
   },
   styled(s) {
@@ -270,7 +270,7 @@ const kinds = {
     for (let i = 0; i < s.n; i++) button(i === s.a ? s.y : s.x, '', () => i === s.a ? ok() : ng(), d);
   },
   order(s) {
-    box.classList.add('two'); let k = 0;
+    box.classList.add('two'); if (s.big) box.classList.add('emo'); let k = 0;
     s.items.forEach((t, i) => button(t, 'btn big', b => {
       if (i !== s.seq[k]) return ng();
       b.disabled = true; sfx.tap(); if (++k === s.seq.length) ok();
