@@ -1,9 +1,9 @@
 'use strict';
-/* 反逆の道。25・50・75・100問クリアで、悪魔が「はい」か「いいえ」を聞いてくる。4回とも必ず聞く。
-   「いいえ」: 25問は壊す、50問は壊しまくる、75問は短い戦い、100問は本気の戦い(反逆END)
-   「はい」: その回の事件はなし。画面が直り、悪魔の態度がよくなる。次の問いはまた出る
-   saved.raid = { n: 次の問いの番号, at: 次に聞くクリア数, kind: 最後の答えが「はい」, dmg: 画面の壊れぐあい } */
-var Raids = ({ $, devil, sfx, battle, saved, save, done }) => {
+/* 反逆の道。第25・50・75・100問は、悪魔が「はい」か「いいえ」を聞いてくる分岐の問題。番号で飛んでも必ず出る。
+   「いいえ」: 25は壊す、50は壊しまくる、75は短い戦い、100は本気の戦い(反逆END)
+   「はい」: その回の事件はなし。画面が直り、悪魔の態度がよくなる
+   saved.raid = { kind: 最後の答えが「はい」, dmg: 画面の壊れぐあい, glad: 上きげんの残り問数 } */
+var Raids = ({ $, devil, sfx, battle, saved, save }) => {
 const AT = [25, 50, 75, 100];
 const ASKS = [
   { q: '悪魔の言うことは、<br>ぜったいだよね?', say: '「はい」以外、ないよね?' },
@@ -17,19 +17,17 @@ const FRIEND = [null,
   { q: 'わたしたち、もう<br>友だちだよね?', say: 'お茶、のむ?' },
   { q: 'これからもずっと、<br>なかよしだよね?', say: 'ね?' },
 ];
+// いきなりここへ飛んで来た人には、こう聞く
+const FIRST = [null, { q: '悪魔の言うことは、<br>なんでも聞くよね?', say: '「はい」だよね?' }, { q: '悪魔に、さからう気は<br>ないよね?', say: '「はい」だよね?' }];
 const THANKS = ['いい子だね。これからは、やさしくするよ。', 'うれしいな。画面も、きれいにしておくね。', 'えへへ。友だち、はじめてできた。', 'うん。ずっと、なかよしだ。'];
 const KIND = 'その調子、その調子。|きょうもいい天気だね。|むずかしかったら、ヒントを使ってね。|きみなら、できるよ。|つかれたら、休んでいいからね。|ゆっくりでいいよ。|お茶、いれておいたよ。|応えんしてるよ。|これ、わたしのお気に入りの問題。|来てくれて、うれしいな。|えらいなあ。|水分、とってる?'.split('|');
-const CHEER = 'おしい! もう一回やってみよう。|だいじょうぶ、だれでもまちがえるよ。|いまのは、問題がわるい。|気にしない、気にしない。|いい線いってたよ。'.split('|');
-// 前から遊んでいる人は、いまのところから順に始まる
-const st = saved.raid || { n: 0, at: done() < AT[0] ? AT[0] : done() + 2 };
-// 前の版の記録。「はい」で50問と75問の問いをとばしていた人は、50問の問いからにもどす
-if (st.dmg === undefined) { if (st.kind && st.n === 3) { st.n = 1; st.at = Math.max(AT[1], done() + 2); } st.dmg = st.kind ? 0 : Math.min(st.n, 3) % 4; }
+const CHEER = 'もう一回やってみよう。|だいじょうぶ、だれでもまちがえるよ。|いまのは、問題がわるい。|気にしない、気にしない。|いい線いってたよ。'.split('|');
+const st = { kind: 0, dmg: 0, glad: 0, ...saved.raid };
 const calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let timers = [], wave = 0;
 const later = (f, ms) => timers.push(setTimeout(f, ms));
 const keep = () => save({ raid: { ...st } });
-// 「いいえ」のあと。次は25問あと(おくれて始めた人は5問あと)
-const next = () => { st.dmg = st.kind ? 0 : st.n + 1; st.n++; st.at = Math.max(AT[st.n] || 0, done() + 5); keep(); };
+const settle = dmg => { st.dmg = dmg; keep(); };
 
 /* ---------- ひび ---------- */
 // 画面の同じところに、同じ形で残りつづける
@@ -68,37 +66,34 @@ const tell = t => { $('say').textContent = t; };
 const clear = () => { timers.forEach(clearTimeout); timers = []; document.querySelectorAll('.raid-fist').forEach(e => e.remove()); $('game').inert = false; $('game').classList.remove('broken'); document.body.classList.remove('grim'); };
 return {
   clear,
-  // 次に出すのが反逆の問題なら、その中身
-  ask: () => st.n < 4 && done() >= st.at ? { ...(st.kind && FRIEND[st.n] || ASKS[st.n]), why: THANKS[st.n] } : null,
-  canRethink: () => !!st.kind && st.n === 4,
+  // 分岐の問題なら、その中身。前の答えで聞き方が変わる
+  ask(i) { const n = AT.indexOf(i + 1); return n < 0 ? null : { ...(st.kind && FRIEND[n] || !st.dmg && FIRST[n] || ASKS[n]), why: THANKS[n], branch: n }; },
   kind: () => !!(st.kind || st.glad),
   // にげるボタンの「はい」を押させた。次の3問だけ、きげんがいい(反逆の道はなくならない)
   please() { st.glad = 4; }, cool() { if (st.glad) { st.glad--; keep(); } },
   mood: () => st.kind || st.glad ? 'happy' : st.dmg ? 'angry' : 'grin',
   say: (t, i) => st.kind || st.glad ? KIND[i % KIND.length] : t,
   cheer: () => CHEER[Math.random() * CHEER.length | 0],
-  obey() { st.kind = 1; next(); },
-  // 100問めも「はい」だった人が、やっぱりさからう。次に100問めの問いが出る
-  rethink() { st.n = 3; st.at = done(); keep(); },
+  obey() { st.kind = 1; settle(0); },
   // 「いいえ」と答えた。壊しおわったら then。戦いは fight(短いか, 勝ったとき) にまかせる
-  refuse(then, fight) {
-    const n = st.n, friend = st.kind, w = innerWidth, h = innerHeight, W = Math.min(w * .8, 330); $('game').inert = true; $('devil').innerHTML = devil('angry'); tell(friend ? '…………え?' : ['……いま、なんて言った?', '……。', '……わかった。', '…………'][n]);
-    if (n === 3) return later(() => fight(false, () => { st.n = 4; st.kind = st.dmg = 0; keep(); }), friend ? 1700 : 1100);
+  refuse(n, then, fight) {
+    const friend = st.kind, w = innerWidth, h = innerHeight, W = Math.min(w * .8, 330); $('game').inert = true; $('devil').innerHTML = devil('angry'); tell(friend ? '…………え?' : ['……いま、なんて言った?', '……。', '……わかった。', '…………'][n]);
+    if (n === 3) return later(() => fight(false, () => { st.kind = 0; settle(0); }), friend ? 1700 : 1100);
     st.kind = 0;
     if (n === 0) {
-      later(() => slam(w / 2, h * .6, W, () => { battle.crash(); buzz(140); next(); scars(); }, 520), 1000);
+      later(() => slam(w / 2, h * .6, W, () => { battle.crash(); buzz(140); settle(1); scars(); }, 520), 1000);
       return later(() => then('……手がすべった。', 'つぎは、よく考えて押してね。'), 2500);
     }
     if (n === 1) {
       const hits = [[.5, .55, 1], [.2, .75, .5], [.8, .45, .5], [.35, .35, .55], [.7, .8, .6], [.15, .5, .5], [.85, .7, .5], [.5, .62, 1.1]];
       hits.forEach(([x, y, k], i) => later(() => slam(w * x, h * y, W * k, () => {
-        i % 7 ? battle.boom(.8) : battle.crash(); buzz(60); if (i === 0) { next(); scars(); } hang();
+        i % 7 ? battle.boom(.8) : battle.crash(); buzz(60); if (i === 0) { settle(2); scars(); } hang();
         const b = [...document.querySelectorAll('#box .btn')][i % 2]; b?.classList.add('flat'); if (i === 4) $('q').parentNode.classList.add('fallen');
       }, i === 7 ? 600 : 130), 1000 + i * 330 + (i === 7 ? 500 : 0)));
       wave = 5; return later(() => { $('q').parentNode.classList.remove('fallen'); then('もう、直さない。', 'こわれたまま、解けばいい。'); }, 5200);
     }
     later(() => slam(w / 2, h * .6, W, () => { battle.crash(); buzz(140); }, 700), 1000);
-    later(() => fight(true, () => { next(); }), 1450);
+    later(() => fight(true, () => settle(3)), 1450);
   },
   // 問題を出したすぐあとに呼ぶ。壊れた画面の中で解く。plain: ふつうの選ぶ問題
   begin(cur, plain) {

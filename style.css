@@ -67,7 +67,7 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 
 /* エンディング */
 .dawn{--sun:#bde6ff;--ray:#d8f1ff}.ruin{--sun:#22040a;--ray:#2e060d}
-#best{white-space:pre-line}#album{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#album .btn{margin:0}
+#best{white-space:pre-line}.ver{text-align:center;font-size:13px;opacity:.75}#album{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#album .btn{margin:0}
 #scene>header{grid-template-columns:44px minmax(0,1fr)}
 .act{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:14px}
 #foe{width:min(52%,210px);margin:0 auto -12px;position:relative;z-index:1}#foe svg{overflow:visible}
