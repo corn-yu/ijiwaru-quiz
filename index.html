@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>意地悪クイズ</title>
+<meta name="description" content="悪魔が出す、ひねくれた全99999問。すなおな人ほどひっかかるスマホ用クイズとパズル。">
+<meta name="theme-color" content="#ffd21f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <div class="hero" id="heroDevil"></div>
+  <div class="sign">
+    <h1>意地悪<br>クイズ</h1>
+    <p>全99999問。<br>すなおな人ほど、ひっかかる。</p>
+  </div>
+  <div class="menu">
+    <button id="start" class="btn red">はじめる</button>
+    <form id="jump">
+      <label for="jumpTo">番号をえらぶ</label>
+      <input id="jumpTo" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="1〜99999">
+      <button class="btn">いどむ</button>
+    </form>
+    <p id="jumpNote" role="status"></p>
+    <button id="dice" class="btn">どれか1問、てきとうに</button>
+    <button id="sound" class="btn small" aria-pressed="true">音 オン</button>
+    <p id="best"></p>
+  </div>
+</main>
+
+<main id="game" hidden>
+  <header>
+    <button id="quit" aria-label="やめる">×</button>
+    <b id="num"></b>
+    <div class="bar"><i id="bar"></i></div>
+  </header>
+  <div class="stage">
+    <div class="perch"><div id="devil"></div><p id="say" aria-live="polite"></p></div>
+    <div class="slot"><div id="behind"></div><h2 id="q"></h2></div>
+    <div id="box"></div>
+  </div>
+  <button id="hint" class="btn small">ヒントをもらう</button>
+</main>
+
+<main id="end" hidden>
+  <div class="hero" id="endDevil"></div>
+  <div class="sign">
+    <p id="rStage"></p>
+    <h1 id="rank"></h1>
+    <dl><div><dt>まちがい</dt><dd id="rMiss"></dd></div><div><dt>時間</dt><dd id="rTime"></dd></div></dl>
+    <p id="rText"></p>
+  </div>
+  <div class="menu">
+    <button id="again" class="btn red"></button>
+    <button id="share" class="btn">結果を友だちに送る</button>
+    <button id="toHome" class="btn small">タイトルへ</button>
+  </div>
+</main>
+
+<dialog id="sheet" aria-labelledby="sTitle">
+  <div id="sDevil"></div>
+  <h2 id="sTitle"></h2>
+  <p id="sText"></p>
+  <button id="sGo" class="btn"></button>
+</dialog>
+<script src="riddles.js"></script>
+<script src="salts.js"></script>
+<script src="generator.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
