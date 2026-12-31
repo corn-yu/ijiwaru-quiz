@@ -40,7 +40,7 @@ dt{font-size:14px;font-weight:800}dd{font:400 28px/1.2 var(--title)}
 
 /* 出題 */
 header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:center;gap:12px}
-#quit{width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;background:var(--paper);font:800 24px/1 var(--text);padding:0}
+#quit,#sceneQuit{width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;background:var(--paper);font:800 24px/1 var(--text);padding:0}
 #num{font:400 18px/1 var(--title);white-space:nowrap}
 .bar{height:14px;border:3px solid var(--ink);border-radius:9px;background:var(--paper);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--red)}
@@ -64,6 +64,37 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 .field .btn+.btn{left:56%}
 .whisper{border:0;background:none;min-height:44px;font-size:14px;justify-self:end}
 #hint{margin-bottom:4px}
+
+/* エンディング */
+body{transition:background-color .6s}
+.rage1{--sun:#ff9a1f;--ray:#ff8400}.rage2{--sun:#d8321c;--ray:#c02313}.rage3{--sun:#5d0812;--ray:#7d0d18}.dawn{--sun:#bde6ff;--ray:#d8f1ff}
+.dark-btn{background:var(--ink);color:#fff}
+#best{white-space:pre-line}#album{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#album .btn{margin:0}
+#scene>header{grid-template-columns:44px minmax(0,1fr)}
+#meter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font:400 16px/1 var(--title)}
+.rage2 #meter,.rage3 #meter{color:#fff}#rage{width:0;transition:width .5s}
+.act{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:14px}
+#foe{width:min(52%,210px);margin:0 auto -12px;position:relative;z-index:1}#foe svg{overflow:visible}
+.rage3 #foe{width:min(60%,240px);margin-top:44px}
+#talk{background:var(--paper);border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:24px 18px 18px;min-height:126px;cursor:pointer}
+#talk b{display:block;font:400 15px/1.2 var(--title);color:var(--red);margin-bottom:6px}#talk p{font-weight:800;font-size:19px;line-height:1.6}
+#talk.you b{color:var(--blue)}#talk.story{background:var(--ink);color:#fff}#talk.story b{display:none}
+#acts{display:grid;gap:14px;margin-top:24px}
+.obey{display:grid;gap:14px;justify-items:center;align-content:center;min-height:250px}.obey .btn{transition:font-size .25s,min-height .25s,width .25s;padding:4px}
+.hp{display:flex;justify-content:space-between;font-weight:800;color:#fff}
+.arena{position:relative;height:270px;border:4px dashed #ffb3a8;border-radius:22px}
+.stamp{position:absolute;width:26%;aspect-ratio:1;border:5px solid var(--red);border-radius:50%;background:var(--paper);color:var(--red);font:400 18px/1 var(--title);padding:0;rotate:-12deg;animation:drop .25s ease-out}
+.stamp.back{transform:translateY(-160px) scale(.5);opacity:0;transition:transform .2s,opacity .2s}
+.glow{background:var(--sun)!important;outline:5px solid #fff;outline-offset:3px}
+.endcard{background:var(--paper);border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);padding:26px 16px 20px;text-align:center;font-weight:800}
+.endcard h1{font-size:clamp(38px,12vw,54px);line-height:1.15;color:var(--red);margin-block:4px 8px}
+.after{text-align:center;font-weight:800}.note{font-size:14px;margin-top:12px}
+.paper{border:3px double var(--ink);margin-top:16px;padding:14px 10px;background:#fffbe8;font-size:15px}.paper b{font:400 27px/1.3 var(--title)}.paper dd{font-size:21px}.paper dl{margin-block:10px}
+.confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}.confetti i{position:absolute;top:-24px;width:10px;height:16px;animation:fall 5s linear infinite}
+.shake{animation:shake .35s linear infinite}.shake.hard{animation-duration:.16s}
+@keyframes shake{25%{transform:translate(-3px,2px) rotate(-1deg)}75%{transform:translate(3px,-2px) rotate(1deg)}}
+@keyframes drop{from{transform:scale(2);opacity:0}}
+@keyframes fall{to{transform:translateY(calc(100vh + 40px)) rotate(700deg)}}
 
 /* じゃま */
 .stage.flip .slot,.stage.flip #box{transform:rotate(180deg)}
@@ -139,7 +170,7 @@ dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
 .holes button{min-height:76px;background:#5a2d12;border-width:3px;border-radius:22px}.holes .up{background:var(--paper)}
 .lamp{min-height:150px;border-radius:30px;font-size:34px}
 .btn.white{background:#fff}
-.sign{line-height:1}
+.count.sign{line-height:1}
 .count.sign{width:110px;height:110px;margin:auto;padding:0;display:grid;place-items:center;border-radius:24px;color:#fff;font-size:66px}
 .count.sign.red{background:var(--red)}.count.sign.blue{background:var(--blue)}
 .order{text-align:center;font:400 25px/1.2 var(--title)}
@@ -176,5 +207,5 @@ dialog p{margin:10px 0 20px;font-weight:800;text-wrap:pretty}
 .mini{display:grid;grid-template-columns:repeat(3,20px);gap:2px;justify-content:center;margin:auto}.mini b{width:20px;height:20px;border:2px solid var(--ink);background:#fff}.mini .on{background:var(--ink)}
 .pic svg{max-width:270px;margin:auto}
 
-@media(max-height:700px){.path{width:216px}.board button{aspect-ratio:1.45}.board.words button{min-height:38px}.pic svg{max-width:205px}.maze{width:190px}.pad .btn{min-height:44px!important}.dark{height:270px}.sea{height:250px}.flyer{padding:8px;gap:4px}.flyer strong{padding-block:2px;font-size:18px}.flyer .btn{min-height:42px!important}.wires{height:140px}.cells{font-size:19px}#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
+@media(max-height:700px){#foe{width:34%}.rage3 #foe{width:38%;margin-top:34px}#talk{min-height:104px;padding:18px 14px 12px}#talk p{font-size:17px}#acts{margin-top:18px;gap:10px}.arena{height:235px}.path{width:216px}.board button{aspect-ratio:1.45}.board.words button{min-height:38px}.pic svg{max-width:205px}.maze{width:190px}.pad .btn{min-height:44px!important}.dark{height:270px}.sea{height:250px}.flyer{padding:8px;gap:4px}.flyer strong{padding-block:2px;font-size:18px}.flyer .btn{min-height:42px!important}.wires{height:140px}.cells{font-size:19px}#game{padding-block:8px 10px}.stage{padding-block:6px 14px}.perch{grid-template-columns:104px minmax(0,1fr);margin-bottom:-10px}#say{margin-bottom:12px}#q{min-height:96px;padding:20px 12px 14px;font-size:21px;line-height:1.4}#box{margin-top:18px;gap:11px}#game .btn:not(.small,.slim,.hold){min-height:50px;padding-block:7px}.sizes{min-height:180px}.menu{gap:12px;margin-top:22px}.sign{padding:28px 14px 14px}#home .hero{width:36%}.lights{max-width:calc(var(--w)*54px)}.clock{width:126px}.pic{padding:6px 10px}.btn.slim{min-height:40px}#home .sign{padding-top:32px}.sign h1{font-size:42px}.sign p{margin-top:4px;font-size:15px}#home .btn:not(.small),#jump input{min-height:48px;height:48px;padding-block:4px}#home .menu{gap:10px;margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

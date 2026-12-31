@@ -23,6 +23,8 @@
   </div>
   <div class="menu">
     <button id="start" class="btn red">はじめる</button>
+    <button id="rebel" class="btn dark-btn" hidden>悪魔に反逆する</button>
+    <button id="gap" class="btn" hidden></button>
     <form id="jump">
       <label for="jumpTo">番号をえらぶ</label>
       <input id="jumpTo" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="1〜99999">
@@ -32,6 +34,7 @@
     <button id="dice" class="btn">どれか1問、てきとうに</button>
     <button id="sound" class="btn small" aria-pressed="true">音 オン</button>
     <p id="best"></p>
+    <div id="album" aria-label="見つけたエンディング" hidden></div>
   </div>
 </main>
 
@@ -59,8 +62,18 @@
   </div>
   <div class="menu">
     <button id="again" class="btn red"></button>
+    <button id="rebel2" class="btn dark-btn" hidden>悪魔に反逆する</button>
     <button id="share" class="btn">結果を友だちに送る</button>
     <button id="toHome" class="btn small">タイトルへ</button>
+  </div>
+</main>
+
+<main id="scene" hidden>
+  <header><button id="sceneQuit" aria-label="出る">×</button><div id="meter"><b>いかり</b><div class="bar"><i id="rage"></i></div></div></header>
+  <div class="act">
+    <div id="foe"></div>
+    <div id="talk"><b id="who"></b><p id="words" aria-live="polite"></p></div>
+    <div id="acts"></div>
   </div>
 </main>
 
@@ -73,6 +86,7 @@
 <script src="riddles.js"></script>
 <script src="salts.js"></script>
 <script src="generator.js"></script>
+<script src="endings.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -9,28 +9,54 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 const save = patch => { Object.assign(saved, patch); try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
 
-/* ---------- 悪魔の絵 mood: grin(にやり) / laugh(大笑い) / shock(くやしい) ---------- */
+/* ---------- どの問題を解いたか。1問1ビットで12500バイト ---------- */
+const DONE = KEY + '-done', solved = new Uint8Array(Math.ceil(Quiz.MAX / 8));
+let doneCount = 0;
+const isDone = i => solved[i >> 3] >> (i & 7) & 1;
+const setDone = i => { if (!isDone(i)) { solved[i >> 3] |= 1 << (i & 7); doneCount++; } };
+const saveDone = () => { try { let t = ''; for (const b of solved) t += String.fromCharCode(b); localStorage.setItem(DONE, btoa(t)); } catch {} };
+try {
+  const t = localStorage.getItem(DONE);
+  if (t) { const b = atob(t); for (let i = 0; i < Quiz.MAX; i++) if (b.charCodeAt(i >> 3) >> (i & 7) & 1) setDone(i); }
+  // 記録がなかった版から来た人。順番に解いてきたようなら、いまの問題の手前までを解いたことにする
+  else if (saved.run && (saved.total || 0) >= saved.run.i / 2) { for (let i = 0; i < saved.run.i; i++) setDone(i); saveDone(); }
+} catch {}
+const firstGap = () => { for (let i = 0; i < Quiz.MAX; i++) if (!isDone(i)) return i; return -1; };
+
+/* ---------- 悪魔の絵 mood: grin(にやり) / laugh(大笑い) / shock(くやしい) / angry(怒り) / rage(ブチ切れ) / cry(しょんぼり) / happy(うれしい)
+   opt: broken 角が折れた / patch ばんそうこう / pupil 弟子のはちまき ---------- */
 let uid = 0;
-const devil = mood => {
+const devil = (mood, opt = { broken: saved.ends?.rebel, patch: saved.ends?.rebel, pupil: saved.ends?.clear }) => {
   const id = 'd' + uid++;
   const eyes = {
     grin: `<ellipse cx="72" cy="96" rx="17" ry="19" fill="#fff"/><ellipse cx="128" cy="96" rx="17" ry="19" fill="#fff"/><circle cx="78" cy="101" r="8"/><circle cx="134" cy="101" r="8"/><path d="M50 76q22-4 42 14M150 76q-22-4-42 14" class="l" stroke-width="8"/>`,
     laugh: `<path d="M54 102q17-24 34 0M112 102q17-24 34 0" class="l" stroke-width="8"/><path d="M46 112q-10 14 0 17q10-3 0-17M154 112q-10 14 0 17q10-3 0-17" fill="#8fd8ff" stroke="none"/>`,
+    angry: `<path d="M50 88l44 14q-4 20-22 20q-20 0-22-34zM150 88l-44 14q4 20 22 20q20 0 22-34z" fill="#fff"/><circle cx="76" cy="107" r="6"/><circle cx="124" cy="107" r="6"/><path d="M44 74l52 24M156 74l-52 24" class="l" stroke-width="10"/>`,
+    rage: `<path d="M44 82l54 20q-6 26-28 24q-24-4-26-44zM156 82l-54 20q6 26 28 24q24-4 26-44z" fill="#fff06a"/><path d="M36 66l64 32M164 66l-64 32" class="l" stroke-width="13"/><path d="M92 62l8 12l8-12" class="l" stroke-width="5"/>`,
+    cry: `<circle cx="70" cy="98" r="18" fill="#fff"/><circle cx="130" cy="98" r="18" fill="#fff"/><circle cx="72" cy="105" r="8"/><circle cx="128" cy="105" r="8"/><path d="M50 84q14-14 30-16M150 84q-14-14-30-16" class="l" stroke-width="7"/><path d="M56 118q-12 18 0 22q12-4 0-22M144 118q-12 18 0 22q12-4 0-22" fill="#8fd8ff" stroke="none"/>`,
+    happy: `<path d="M54 102q17-26 34 0M112 102q17-26 34 0" class="l" stroke-width="8"/><ellipse cx="50" cy="118" rx="11" ry="7" fill="#ff8b8b" stroke="none"/><ellipse cx="150" cy="118" rx="11" ry="7" fill="#ff8b8b" stroke="none"/>`,
     shock: `<circle cx="70" cy="94" r="21" fill="#fff"/><circle cx="130" cy="94" r="21" fill="#fff"/><circle cx="70" cy="94" r="5"/><circle cx="130" cy="94" r="5"/>`,
   }[mood];
   const mouth = {
     grin: `<path d="M66 130q38 22 72-6q-6 34-36 34q-28 0-36-28z" fill="#4a0610"/><path d="M76 135l7 14l8-10zM112 138l8 10l6-15z" fill="#fff" stroke="none"/>`,
     laugh: `<path d="M58 122h84q-2 44-42 44t-42-44z" fill="#4a0610"/><path d="M76 155q24-18 48 0q-10 11-24 11t-24-11z" fill="#ff8b8b" stroke="none"/><path d="M68 124l8 15l8-15zM116 124l8 15l8-15z" fill="#fff" stroke="none"/>`,
+    angry: `<path d="M64 134h72v24H64z" fill="#fff"/><path d="M64 146h72M82 134v24M100 134v24M118 134v24" class="l" stroke-width="4"/>`,
+    rage: `<path d="M52 128q48-14 96 0q4 46-48 46t-48-46z" fill="#4a0610"/><path d="M60 126l9 20l10-22zM92 122l8 18l8-18zM121 124l10 22l9-20zM74 170l8-14l9 17zM109 173l9-17l8 14z" fill="#fff" stroke="none"/>`,
+    cry: `<path d="M80 154q20-18 40 0" class="l" stroke-width="7"/>`,
+    happy: `<path d="M70 128h60q0 32-30 32t-30-32z" fill="#4a0610"/><path d="M80 148q20-10 40 0q-8 12-20 12t-20-12z" fill="#ff8b8b" stroke="none"/>`,
     shock: `<path d="M70 146q8-12 15 0t15 0t15 0t15 0" class="l" stroke-width="7"/>`,
   }[mood];
   return `<svg viewBox="0 0 200 190" role="img" aria-label="悪魔"><style>.l{fill:none;stroke:#1c1410;stroke-linecap:round}</style>
   <clipPath id="${id}"><path d="M100 36c50 0 78 32 78 76s-26 86-78 86s-78-42-78-86s28-76 78-76z"/></clipPath>
+  ${mood === 'rage' ? '<path d="M100 190C-10 190-14 100 10 40Q24 62 30 34Q34-4 64-34Q60 0 84-6Q96-30 92-58Q124-36 122-4Q142-4 140-32Q172 0 168 36Q178 60 190 38Q214 100 210 130Q200 190 100 190z" fill="#ff7a00"/><path d="M100 190C20 190 10 110 34 64Q50 60 50 26Q76 30 82 14Q104-6 104-24Q126 4 122 22Q146 30 152 20Q150 58 168 70Q190 120 172 160Q150 190 100 190z" fill="#ffd21f"/>' : ''}
   <g stroke="#1c1410" stroke-width="6" stroke-linejoin="round">
-  <path d="M48 62Q14 46 24 6Q44 34 80 40zM152 62Q186 46 176 6Q156 34 120 40z" fill="#fff3d0"/>
+  <path d="M48 62Q14 46 24 6Q44 34 80 40z${opt.broken ? 'M152 62Q166 54 170 42L162 38L156 44L148 34Q136 40 120 40z' : 'M152 62Q186 46 176 6Q156 34 120 40z'}" fill="#fff3d0"/>
   <path d="M28 96Q0 92 2 66Q24 70 38 80zM172 96Q200 92 198 66Q176 70 162 80z" fill="#e5202b"/>
   <path d="M100 36c50 0 78 32 78 76s-26 86-78 86s-78-42-78-86s28-76 78-76z" fill="#e5202b"/></g>
   <g clip-path="url(#${id})"><path d="M178 60v140H40q96 4 116-60q10-40-10-84z" fill="#a80f1f" opacity=".55"/><path d="M42 74q14-24 44-28" fill="none" stroke="#ff8b7a" stroke-width="8" stroke-linecap="round"/></g>
   <path d="M100 38q-10-16 4-30q0 12 12 14q-2 12-16 16z" fill="#1c1410"/>
+  ${opt.pupil ? '<path d="M34 66q66-34 132 0l-4 18q-62-32-124 0z" fill="#fff" stroke="#1c1410" stroke-width="5" stroke-linejoin="round"/><text x="100" y="65" font-size="19" font-weight="800" text-anchor="middle" fill="#e5202b">弟子</text>' : ''}
+  ${opt.patch ? '<g transform="rotate(-28 146 48)" stroke="#1c1410" stroke-width="3.5"><rect x="124" y="40" width="44" height="17" rx="8" fill="#ffcf9e"/><path d="M139 40v17M153 40v17"/></g>' : ''}
   <g stroke="#1c1410" stroke-width="5" stroke-linejoin="round">${mouth}<g stroke-width="4">${eyes}</g></g>
   <g fill="#e5202b" stroke="#1c1410" stroke-width="5"><path d="M20 188v-14q0-10 9-10t9 10q0-12 10-12t10 12q0-10 9-10t9 10v14zM124 188v-14q0-10 9-10t9 10q0-12 10-12t10 12q0-10 9-10t9 10v14z"/></g></svg>`;
 };
@@ -483,7 +509,7 @@ const kinds = {
     let n = s.n, busy = false; const d = pic(''), draw = () => { d.innerHTML = `<div class="pile">${s.e.repeat(n)}</div><p class="left">のこり${n}こ</p>`; }; draw(); const g = row('tiles sw'); g.style.gridTemplateColumns = `repeat(${s.m},minmax(0,1fr))`;
     for (let k = 1; k <= s.m; k++) button(`${k}こ`, '', () => {
       if (busy || k > n) return; n -= k; draw(); sfx.tap();
-      if (!n) return s.lose ? ng('最後の1こ、いただいてくれてありがとう。') : ok();
+      if (!n) return s.lose ? ng('最後の1こ、取ってくれてありがとう。') : ok();
       busy = true; say('ふむふむ…。');
       later(() => { const t = Math.min(n, (n - (s.lose ? 1 : 0)) % (s.m + 1) || 1); n -= t; draw(); say(`わたしは${t}こ。`); busy = false; if (!n) s.lose ? ok() : ng('最後の1こは、わたしのもの。'); }, 650);
     }, g);
@@ -514,11 +540,11 @@ const twists = {
 const stageEl = document.querySelector('.stage');
 
 /* ---------- 進行 ---------- */
-const MAX = Quiz.MAX, SIZE = 20; // 20問で1ステージ
+const MAX = Quiz.MAX, REBEL = 100, SIZE = 20; // 20問で1ステージ
 const stageAt = i => { if (i < stages.length) return stages[i]; const s = Quiz.make(i + 1); return { ...s, play: () => kinds[s.kind](s) }; };
 let run = { i: 0, miss: 0, ms: 0 }, cur = null, live = false, t0 = 0, after = null, openedAt = 0, result = null, stumbled = false, hintedAt = 0;
 
-const show = id => { for (const s of ['home', 'game', 'end']) $(s).hidden = s !== id; scrollTo(0, 0); };
+const show = id => { for (const s of ['home', 'game', 'end', 'scene']) $(s).hidden = s !== id; scrollTo(0, 0); };
 const tick = () => { if (t0) run.ms += performance.now() - t0; t0 = 0; };
 const leave = () => { stopTimers(); live = false; tick(); };
 const keep = () => save({ run: { ...run } });
@@ -528,7 +554,12 @@ function home() {
   $('heroDevil').innerHTML = devil('grin');
   const r = saved.run;
   $('start').textContent = r ? `第${r.i + 1}問からつづける` : 'はじめる';
-  $('best').textContent = saved.total ? `これまでの正解 ${saved.total}問 / 連続ノーミス最高 ${saved.bestStreak || 0}問` : '';
+  $('best').textContent = doneCount ? `クリア ${doneCount} / ${MAX}問\n連続ノーミス最高 ${saved.bestStreak || 0}問${doneCount < REBEL ? `\nあと${REBEL - doneCount}問で、なにかが起きる…` : ''}` : '';
+  $('rebel').hidden = doneCount < REBEL;
+  const gap = firstGap(); $('gap').hidden = gap < 0 || !r || gap >= r.i; $('gap').textContent = `とばした第${gap + 1}問へ`;
+  $('album').innerHTML = '';
+  for (const [k, name] of [['cheat', 'ズルEND'], ['rebel', '反逆END'], ['clear', '全クリEND']]) if (saved.ends?.[k]) button(name, 'btn small', () => { show('scene'); endings.play(k); }, $('album'));
+  $('album').hidden = !$('album').children.length;
   $('sound').textContent = soundOn ? '音 オン' : '音 オフ';
   $('sound').setAttribute('aria-pressed', soundOn);
 }
@@ -568,10 +599,11 @@ function sheet(face, title, text, label, next) {
   d.showModal();
 }
 // 次へ進む。ステージの最後なら結果へ
-function advance(face, title, text) {
+function advance(face, title, text, finale) {
   const i = run.i, last = i + 1 === MAX;
+  if (finale) { run = last ? { i: 0, miss: 0, ms: 0 } : { ...run, i: i + 1 }; keep(); return sheet(face, title, text, '……', () => { show('scene'); endings.play(finale); }); }
   if ((i + 1) % SIZE && !last) { run.i = i + 1; keep(); return sheet(face, title, text, '次の問題へ', () => open(i + 1)); }
-  result = { stage: Math.floor(i / SIZE) + 1, miss: run.miss, ms: run.ms, last };
+  result = { stage: Math.floor(i / SIZE) + 1, miss: run.miss, ms: run.ms, last, gaveUp: title === '降参!' };
   run = { i: last ? 0 : i + 1, miss: 0, ms: 0 }; keep();
   sheet(face, title, text, '結果を見る', ending);
 }
@@ -580,7 +612,9 @@ function ok(text) {
   leave(); sfx.ok();
   const streak = stumbled ? 0 : (saved.streak || 0) + 1;
   save({ total: (saved.total || 0) + 1, streak, bestStreak: Math.max(streak, saved.bestStreak || 0) });
-  advance('shock', '正解!', text || cur.why);
+  setDone(run.i); saveDone();
+  const finale = doneCount === MAX ? !saved.ends?.clear && 'clear' : run.i === MAX - 1 && 'cheat';
+  advance('shock', '正解!', text || cur.why, finale);
 }
 function slip() { leave(); run.miss++; stumbled = true; save({ streak: 0 }); keep(); sfx.ng(); }
 function ng(text) {
@@ -604,12 +638,13 @@ function ending() {
   result.name = name;
   show('end');
   $('endDevil').innerHTML = devil(result.miss > 8 ? 'laugh' : 'shock');
-  $('rStage').textContent = result.last ? '第99999問まで、本当に到達' : `ステージ${result.stage} クリア`;
+  $('rStage').textContent = result.last ? `第99999問 ${result.gaveUp ? '降参' : 'クリア'}` : `ステージ${result.stage} クリア`;
   $('rank').textContent = name;
-  $('rText').textContent = result.last ? 'もう意地悪は残ってない。完敗です。' : text;
+  $('rText').textContent = result.last && result.gaveUp ? '最後の最後で降参するなんて。' : text;
   $('rMiss').textContent = result.miss + '回'; $('rTime').textContent = clock(result.ms);
   $('again').textContent = result.last ? '第1問にもどる' : `第${run.i + 1}問へ進む`;
   $('share').textContent = '結果を友だちに送る';
+  $('rebel2').hidden = doneCount < REBEL || !!saved.ends?.rebel;
 }
 
 /* ---------- 操作 ---------- */
@@ -632,7 +667,7 @@ $('quit').onclick = () => {
 };
 $('hint').onclick = () => {
   if (!live) return;
-  if (hidden) { leave(); return advance('shock', 'とばした!', 'まちがいには数えないよ。'); }
+  if (hidden) { setDone(run.i); saveDone(); leave(); return advance('shock', 'とばした!', 'まちがいには数えないよ。'); }
   if (!hintedAt) { hintedAt = performance.now(); $('hint').textContent = '降参して次へ'; return say(hintText()); }
   if (performance.now() - hintedAt < 800) return; // ヒントの二度押しで降参しないように
   slip(); advance('laugh', '降参!', cur.why || '時計を見ないで、声に出して数えるのがコツ。');
@@ -642,15 +677,27 @@ $('sGo').onclick = () => {
   $('sheet').close(); after();
 };
 $('sheet').addEventListener('cancel', e => e.preventDefault());
-$('share').onclick = async () => {
-  const text = `意地悪クイズの${result.last ? '第99999問' : `ステージ${result.stage}`}をクリア!「${result.name}」まちがい${result.miss}回、${clock(result.ms)}`;
+const share = async (text, b) => {
+  const url = location.href.split('#')[0];
   try {
-    if (navigator.share) await navigator.share({ text, url: location.href });
-    else { await navigator.clipboard.writeText(`${text} ${location.href}`); $('share').textContent = 'コピーしました'; }
-  } catch (e) { if (e.name !== 'AbortError') $('share').textContent = '送れませんでした'; }
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); b.textContent = 'コピーしました'; }
+  } catch (e) { if (e.name !== 'AbortError') b.textContent = '送れませんでした'; }
 };
+$('share').onclick = () => share(`意地悪クイズの${result.last ? '第99999問' : `ステージ${result.stage}`}をクリア!「${result.name}」まちがい${result.miss}回、${clock(result.ms)}`, $('share'));
+
+/* ---------- エンディング(endings.js) ---------- */
+const endings = Endings({ $, devil, sfx, home, share,
+  stats: () => ({ done: doneCount, streak: saved.bestStreak || 0, rebelled: saved.ends?.rebel, pupil: saved.ends?.clear }),
+  found: k => save({ ends: { ...saved.ends, [k]: true } }),
+  goGap: () => { const i = firstGap(); run = { i, miss: 0, ms: 0 }; open(i); } });
+$('rebel').onclick = $('rebel2').onclick = () => { sfx.tap(); show('scene'); endings.play('rebel'); };
+$('gap').onclick = () => { sfx.tap(); run = { i: firstGap(), miss: 0, ms: 0 }; open(run.i); };
+// 確認用。#rebel #clear #cheat を付けて開くと、記録を残さずに見られる
+const peekEnd = () => { const k = location.hash.slice(1); if (!['rebel', 'clear', 'cheat'].includes(k)) return false; leave(); show('scene'); endings.play(k, true); return true; };
+addEventListener('hashchange', peekEnd);
 
 if (saved.run && !(saved.run.i >= 0 && saved.run.i < MAX)) saved.run = null;
-home();
+home(); peekEnd();
 if ('serviceWorker' in navigator && isSecureContext && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
