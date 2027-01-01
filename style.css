@@ -75,10 +75,14 @@ header{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:ce
 #talk b{display:block;font:400 15px/1.2 var(--title);color:var(--red);margin-bottom:6px}#talk p{font-weight:800;font-size:19px;line-height:1.6}
 #talk.you b{color:var(--blue)}#talk.story{background:var(--ink);color:#fff}#talk.story b{display:none}
 #acts{display:grid;gap:14px;margin-top:24px}
-.fighting>*:not(header,.battle,.battle-ui){display:none}.fighting>header{position:relative;z-index:3;pointer-events:none}.fighting #sceneQuit{pointer-events:auto}
+.fighting>*:not(header,.battle,.battle-ui,.lure){display:none}.fighting>header{position:relative;z-index:3;pointer-events:none}.fighting #sceneQuit{pointer-events:auto}
 .battle{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:1;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.battle-ui:not(:empty){position:fixed;inset:0;z-index:2;display:grid;place-items:center;background:#000a;padding:20px}
+.battle-ui:not(:empty){position:fixed;inset:0;z-index:2;display:grid;place-items:safe center;overflow:auto;background:#000a;padding:20px}@media(max-height:600px){.ask .rules{display:none}}
 .crushed{display:grid;gap:14px;width:min(100%,340px);text-align:center;color:#fff}.crushed h2{font:400 44px/1.2 var(--title)}.crushed p{font-weight:800}.crushed .btn:not(.red){color:var(--ink)}.crushed .small{justify-self:center}
+.crushed .place{font-size:min(36px,9vw)}.rules{list-style:none;padding:0;margin:0;display:grid;gap:8px;text-align:left;font-weight:800;font-size:15px}.rules li{border:2px solid #fff6;border-radius:12px;padding:8px 12px}.ask{gap:10px}.ask h2{font-size:34px}.ask .rules{font-size:13px;gap:5px}.ask .rules li{padding:5px 10px}
+.memo{background:#fff;color:var(--ink);border:4px solid var(--ink);transform:rotate(-2deg);padding:28px 14px;font:400 22px/1.6 var(--title)}
+.lure{position:fixed;z-index:1;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));width:auto;padding-inline:18px;font-size:16px;touch-action:manipulation}.lure[hidden]{display:none}.lure:disabled{opacity:.5}
+.pit{position:fixed;z-index:16;width:110px;height:70px;border-radius:50%;background:#0c0205;transform:translate(-50%,-50%) scale(0);pointer-events:none}.faller{position:fixed;z-index:17;margin:0;pointer-events:none}
 .smash{position:fixed;inset:0;z-index:20;overflow:hidden}.smash .fist{position:absolute;left:50%;top:0;width:min(84vw,380px);transform:translate(-50%,-110%);z-index:3}.fist svg{display:block;width:100%;height:auto}
 .cracks{position:absolute;inset:0;width:100%;height:100%}.cracks path{fill:none;stroke:#1c1410;stroke-width:5;stroke-linejoin:bevel}
 .shard{position:absolute;inset:0;background:var(--shard,#ffc400);will-change:transform}.shard>main{position:absolute;left:0;right:0}

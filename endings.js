@@ -1,7 +1,7 @@
 'use strict';
 /* エンディング。rebel=反逆END / clear=全クリEND / cheat=ズルEND
    app.js から部品を受け取って動く。play(名前) で始まる。 */
-var Endings = ({ $, devil, sfx, home, share, stats, found, goGap, battle, passed }) => {
+var Endings = ({ $, devil, sfx, home, share, stats, found, goGap, battle, escape, clues, passed }) => {
 const foe = $('foe'), acts = $('acts');
 let timers = [], fight = null, preview = false, base = {}; // base は、その物語で悪魔がもともとしているかっこう
 
@@ -59,7 +59,7 @@ const smash = done => {
   later(() => { layer.remove(); done(); }, 2750);
 };
 const rebel = () => {
-  battle.load(); $('scene').hidden = true;
+  escape.load(); $('scene').hidden = true;
   fake = $('game').cloneNode(true); fake.hidden = false; document.body.append(fake);
   const f = k => fake.querySelector('#' + k), say = t => { f('say').textContent = t; };
   f('num').textContent = '第666問'; f('bar').style.width = '66%'; f('behind').innerHTML = ''; f('q').className = ''; f('q').style.transform = ''; f('q').innerHTML = '<div>悪魔の言うことは、<br>ぜったいだ。</div>'; fake.querySelector('.stage').className = 'stage';
@@ -69,21 +69,29 @@ const rebel = () => {
   add('いいえ', 'btn', () => { sfx.tap(); fake.inert = true; say('…………'); f('devil').innerHTML = devil('angry', base); later(attack, 1100); }, box);
 };
 const arena = opt => { const scene = $('scene'); scene.hidden = false; scene.className = 'fighting'; fight = battle.start(scene, { onLose: () => { stop(); home(); }, ...opt }); };
-const attack = () => smash(() => arena({ onWin: won }));
+// 逃げるゲーム。then は逃げきったとき
+const flee = (level, then) => { const scene = $('scene'); scene.hidden = false; scene.className = 'fighting'; document.body.className = 'ruin'; fight = escape.start(scene, { level, have: clues(), onWin: then, onQuit: () => { stop(); home(); } }); };
+const duel = () => arena({ onWin: won, clues: escape.CLUES.map(c => c.sum) });
+const attack = () => smash(() => flee(3, duel));
 // 遊んでいる途中の反逆。いま出ている問題の画面を、そのまま壊す
 const revolt = () => {
-  stop(); preview = false; asked = true; base = {}; battle.load(); acts.innerHTML = '';
+  stop(); preview = false; asked = true; base = {}; escape.load(); acts.innerHTML = '';
   fake = $('game').cloneNode(true); $('game').hidden = true; fake.hidden = false; document.body.append(fake); attack();
 };
-// 短い戦い。生きのこったら、クイズにもどる
-const skirmish = then => { stop(); $('game').hidden = true; document.body.className = 'ruin'; arena({ brief: 12, onWin: () => { stop(); then(); } }); };
+// 25・50・75問。裏側を逃げきったら、クイズにもどる。75問は、出口で短い戦い
+const behind = (level, then) => { stop(); $('game').hidden = true; flee(level, () => { const end = () => { stop(); then(); }; level === 2 ? arena({ brief: 12, onWin: end }) : end(); }); };
 const won = async r => {
   if (asked) passed(); asked = false;
   fight = null; $('scene').className = ''; document.body.className = 'ruin'; $('talk').hidden = false;
-  await line('悪魔', '……おまえの、勝ちだ。', 'cry', { broken: 1 });
+  await lines([
+    ['悪魔', '……はい。わたしの、負けだ。', 'cry', { broken: 1 }],
+    ['', '「いいえ」は、悪魔の手のひらに飛び乗った。捨てられた日から、ずっと帰りたかった場所だ。'],
+    ['いいえ', 'もう一度だけ聞くよ。これで、おしまいにする?', 'shock', { broken: 1 }],
+    ['悪魔', '…………いいえ!! 次は、負けない!!', 'laugh', { broken: 1 }],
+  ]);
   const sec = Math.round(r.time), time = `${sec / 60 | 0}分${String(sec % 60).padStart(2, '0')}秒`;
-  card('rebel', '反逆END', '「いいえ」が、悪魔をたおした。', `<dl><div><dt>たたかった時間</dt><dd>${time}</dd></div><div><dt>くらった数</dt><dd>${r.hits}回</dd></div></dl>`);
-  add('もう一度たたかう', 'btn', () => { const t = preview; stop(); play('rebel', t); });
+  card('rebel', '反逆END', '悪魔は、「いいえ」を取りもどした。', `<dl><div><dt>たたかった時間</dt><dd>${time}</dd></div><div><dt>くらった数</dt><dd>${r.hits}回</dd></div></dl>`);
+  add('もう一度たたかう', 'btn', () => { const t = preview; stop(); preview = t; base = {}; asked = false; acts.innerHTML = ''; duel(); });
   buttons('rebel', `意地悪クイズの悪魔をブチ切れさせて、${time}でたおした! くらった数${r.hits}回【反逆END】`);
 };
 
@@ -148,5 +156,5 @@ const play = (name, test = false) => {
   ({ rebel, clear, cheat })[name]();
 };
 
-return { stop, play, revolt, skirmish };
+return { stop, play, revolt, behind };
 };

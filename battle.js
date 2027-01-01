@@ -53,11 +53,11 @@ const load = () => art ||= (async () => {
 })();
 
 /* ---------- たたかい ---------- */
-const start = (host, { easy = false, brief = 0, onWin, onLose, onQuitLabel = 'タイトルへ' }) => {
+const start = (host, { easy = false, brief = 0, clues = [], onWin, onLose, onQuitLabel = 'タイトルへ' }) => {
   const cv = document.createElement('canvas'), c = cv.getContext('2d'), ui = document.createElement('div'); cv.className = 'battle'; cv.setAttribute('aria-label', '悪魔とのたたかい'); ui.className = 'battle-ui'; host.append(cv, ui);
   let H = 640, scale = 1, raf = 0, last = 0, acc = 0, dead = false, A = null, song = 0, beatN = 0, beatT = 0, losses = 0;
   const HP = 390, STEP = HP / 3;
-  const S = { mode: 'intro', t: 0, phase: 0, hp: HP, x: W / 2, y: 520, inv: 0, heart: 5, shots: [], foes: [], bits: [], cracks: [], jobs: [], shake: 0, flash: 0, stop: 0, word: null, boss: { x: W / 2, y: -260, open: 0, hurt: 0, big: 1 }, wait: 1, fire: 0, hits: 0, time: 0, easy, push: .45, order: [], shards: [] };
+  const S = { mode: 'intro', t: 0, phase: 0, hp: HP, x: W / 2, y: 520, inv: 0, heart: 5, shots: [], foes: [], bits: [], cracks: [], jobs: [], shake: 0, flash: 0, stop: 0, word: null, boss: { x: W / 2, y: -260, open: 0, hurt: 0, big: 1 }, wait: 1, fire: 0, hits: 0, time: 0, easy, push: .45, order: [], shards: [], asked: 0 };
   const size = () => { const w = Math.min(innerWidth, 480), h = innerHeight; const d = Math.min(devicePixelRatio || 1, 2); cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; scale = w * d / W; H = h / w * W; S.y = Math.min(S.y, H - 40); };
   const floorTop = () => Math.min(H * .43, 285);
   for (let i = 0; i < 16; i++) S.shards.push({ x: R(0, W), y: R(0, 640), a: R(0, TAU), v: R(-.3, .3), s: R(10, 34), f: ['#ffd21f', '#ffc400', '#fff'][i % 3], p: [R(.6, 1), R(.5, 1), R(.6, 1), R(.4, 1)] });
@@ -93,8 +93,26 @@ const start = (host, { easy = false, brief = 0, onWin, onLose, onQuitLabel = '�
     if (brief) { S.boss.hurt = .07; return; }
     if (S.mode !== 'fight') return; S.hp -= n; S.boss.hurt = .07; const edge = HP - STEP * (S.phase + 1);
     if (S.hp > edge) return; S.hp = edge; clearFoes(); S.shots = []; S.order = []; S.stop = .25; S.flash = calm ? .2 : .75; crash();
+    if (!brief) { S.mode = 'ask'; at(.5, ask); return; }
+  };
+  const fall = () => {
     if (S.phase < 2) { S.phase++; S.mode = 'shift'; S.t = 0; S.heart = Math.min(S.easy ? 7 : 5, S.heart + 1); at(.5, () => { roar(); shake(16); S.boss.open = 1.4; say(['', 'まだ立ってるのか。', '消えろ。'][S.phase], 1.6); for (let i = 0; i < 4; i++) crack(R(20, W - 20), R(40, H - 40), 8, 150); }); at(2, () => { S.mode = 'fight'; S.wait = .3; }); }
-    else { S.mode = 'pre'; at(.4, () => { roar(); shake(18); S.boss.open = 2; say('つ、ぶ、れ、ろ。', 1.6); }); at(1.9, () => { S.mode = 'push'; S.push = .45; S.x = W / 2; S.y = H - 70; boom(1); shake(18); }); }
+    else { S.mode = 'pre'; at(.4, () => { roar(); shake(18); S.boss.open = 2; say('言わせるな!!', 1.6); }); at(1.9, () => { S.mode = 'push'; S.push = .45; S.x = W / 2; S.y = H - 70; boom(1); shake(18); }); }
+  };
+  /* 弱った悪魔に質問する。悪魔は「はい」としか言えないので、「はい」で困る質問が正解 */
+  const ASK = [
+    ['もう、つかれた?', '……はい。', ['まだ、元気?', 'はい! 元気だ!'], ['わたしを、つぶす?', 'はい! つぶす!']],
+    ['もう、なぐれない?', '……はい。……え?', ['まだ、なぐれる?', 'はい! なぐれる!'], ['もっと、怒る?', 'はい! もっと怒る!']],
+    ['負けを、みとめる?', '…………は、い。', ['まだ、負けてない?', 'はい! 負けてない!'], ['負けるのは、いや?', 'はい! いやだ!']],
+  ];
+  const ask = () => {
+    const [good, yes, ...bad] = ASK[S.phase], list = [[good, yes, 1], ...bad].map(o => [Math.random(), o]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+    ui.innerHTML = `<div class="crushed ask"><h2>悪魔が弱った!</h2><p>質問して、「はい」と言わせろ。</p>${clues.length ? `<ul class="rules">${clues.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}</div>`;
+    for (const [q, a, ok] of list) { const e = document.createElement('button'); e.className = 'btn'; e.textContent = q; e.onclick = () => {
+      ui.innerHTML = ''; S.boss.open = 1.6; say(a, 1.9);
+      if (ok) { tone('triangle', 330, 1320, .25, .5); at(1.7, fall); return; }
+      S.asked++; roar(); shake(12); at(1.7, () => { S.hp = HP - STEP * (S.phase + .45); S.mode = 'fight'; S.wait = .5; S.inv = 1; });
+    }; ui.firstChild.append(e); }
   };
   const hit = () => {
     if (S.inv > 0 || S.mode !== 'fight') return; S.heart--; S.hits++; S.inv = 1.5; S.stop = .12; shake(14); S.flash = calm ? .1 : .3; boom(.9); spark(S.x, S.y, 16, ['#fff', '#ffd21f']); if (S.heart <= 0) lose();
@@ -169,12 +187,12 @@ const start = (host, { easy = false, brief = 0, onWin, onLose, onQuitLabel = '�
     for (const f of S.foes) if (f.t < f.w && (f.k === 'fist' || f.k === 'clap')) { const p = f.t / f.w; c.fillStyle = `rgba(255,60,30,${.12 + p * .3})`; f.k === 'fist' ? c.fillRect(f.x - 54, 0, 108, H) : c.fillRect(0, f.y - 50, W, 100); c.fillStyle = '#ff5a1f'; if (f.k === 'fist') { c.fillRect(f.x - 54 * p, H - 8, 108 * p, 8); } else { c.fillRect(0, f.y - 50 * p, 7, 100 * p); c.fillRect(W - 7, f.y - 50 * p, 7, 100 * p); } }
     for (const f of S.foes) { if (f.k === 'stamp') img(A.stamp, f.x, f.y, 34, 34, f.rot); else if (f.k === 'paper') img(A.paper, f.x, f.y, 24, 32, f.rot + f.t * 2); else if (f.k === 'yes') img(A.yes, f.x, f.y, 45, 35); }
     c.fillStyle = '#ffe98a'; for (const s of S.shots) { c.fillRect(s.x - 2, s.y - 8, 4, 15); }
-    if (['fight', 'shift', 'dead', 'pre', 'push', 'intro'].includes(S.mode) && !(S.inv > 0 && S.inv % .16 < .07 && S.mode === 'fight')) { const flat = S.mode === 'dead' ? .3 : 1; c.save(); c.translate(S.x, S.y); c.scale(2 - flat, flat); c.drawImage(A.me, -24, -12.5, 48, 25); c.restore(); if (S.mode === 'fight') { c.fillStyle = '#e5202b'; c.beginPath(); c.arc(S.x, S.y + 17, 2.5, 0, TAU); c.fill(); } }
+    if (['fight', 'shift', 'ask', 'dead', 'pre', 'push', 'intro'].includes(S.mode) && !(S.inv > 0 && S.inv % .16 < .07 && S.mode === 'fight')) { const flat = S.mode === 'dead' ? .3 : 1; c.save(); c.translate(S.x, S.y); c.scale(2 - flat, flat); c.drawImage(A.me, -24, -12.5, 48, 25); c.restore(); if (S.mode === 'fight') { c.fillStyle = '#e5202b'; c.beginPath(); c.arc(S.x, S.y + 17, 2.5, 0, TAU); c.fill(); } }
     for (const f of S.foes) if (f.t >= f.w && (f.k === 'fist' || f.k === 'clap')) { const d = f.t - f.w, p = d < .11 ? d / .11 : d > .6 ? 1 - (d - .6) / .35 : 1; if (f.k === 'fist') arm(f.x, -40 + (H + 36) * p, 112, 0, f.hurt); else { arm(-30 + (W / 2 + 30) * p, f.y, 106, -Math.PI / 2); arm(W + 30 - (W / 2 + 30) * p, f.y, 106, Math.PI / 2); } }
     if (S.mode === 'push') { const y = H - 96 - (S.push - .1) * H * .42; arm(W / 2 + R(-3, 3), y + 8 + R(-2, 2), 300); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `38px ${FONT}`; c.fillText('連打!', W / 2, H - 112 + (S.t % .3 < .15 ? 0 : 3)); c.fillStyle = '#120306'; c.fillRect(40, H - 32, W - 80, 16); c.fillStyle = S.push < .3 ? '#ff5a1f' : '#ffd21f'; c.fillRect(43, H - 29, (W - 86) * Math.max(0, S.push), 10); }
     for (const p of S.bits) { c.fillStyle = p.c; c.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); }
     c.setTransform(scale, 0, 0, scale, 0, 0);
-    if (['fight', 'shift', 'dead'].includes(S.mode)) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(66, 20, W - 82, 16); c.fillStyle = '#e5202b'; c.fillRect(69, 23, (W - 88) * Math.max(0, brief ? 1 - S.time / brief : S.hp / HP), 10); c.fillStyle = '#120306'; if (!brief) for (const k of [1, 2]) c.fillRect(69 + (W - 88) * k / 3 - 1, 23, 2, 10); c.textAlign = 'left'; c.font = '20px sans-serif'; c.fillStyle = '#fff'; c.fillText('♥'.repeat(Math.max(0, S.heart)), 12, H - 12); }
+    if (['fight', 'shift', 'ask', 'dead'].includes(S.mode)) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(66, 20, W - 82, 16); c.fillStyle = '#e5202b'; c.fillRect(69, 23, (W - 88) * Math.max(0, brief ? 1 - S.time / brief : S.hp / HP), 10); c.fillStyle = '#120306'; if (!brief) for (const k of [1, 2]) c.fillRect(69 + (W - 88) * k / 3 - 1, 23, 2, 10); c.textAlign = 'left'; c.font = '20px sans-serif'; c.fillStyle = '#fff'; c.fillText('♥'.repeat(Math.max(0, S.heart)), 12, H - 12); }
     if (S.word) { const k = Math.min(1, (S.word.max - S.word.t) * 8); c.textAlign = 'center'; c.font = `${Math.min(52, (W - 36) / S.word.s.length)}px ${FONT}`; c.lineWidth = 9; c.strokeStyle = '#120306'; c.fillStyle = '#fff'; c.globalAlpha = Math.min(1, S.word.t * 3) * k; c.strokeText(S.word.s, W / 2, H * .55); c.fillText(S.word.s, W / 2, H * .55); c.globalAlpha = 1; }
     if (S.mode === 'fight' && S.time < 4) { c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `17px ${FONT}`; c.fillText(brief ? `指で動かして、${brief}秒よけろ` : '指で動かしてよけろ。攻撃は自動', W / 2, H - 34); }
     if (S.flash > 0) { c.fillStyle = `rgba(255,240,225,${Math.min(.9, S.flash)})`; c.fillRect(0, 0, W, H); }
@@ -197,10 +215,10 @@ const start = (host, { easy = false, brief = 0, onWin, onLose, onQuitLabel = '�
   size(); S.y = H - 90;
   load().then(a => {
     if (dead) return; A = a; for (let i = 0; i < 5; i++) crack(R(30, W - 30), R(60, H - 60), 8, 160);
-    at(.7, () => { roar(); shake(18); S.boss.open = 1.6; say('つぶす。', 1.5); }); at(2.3, () => { S.mode = 'fight'; S.wait = .4; if (S.easy) S.heart = 7; });
+    at(.7, () => { roar(); shake(18); S.boss.open = 1.6; say(brief ? 'つぶす。' : 'だまれ。「いいえ」。', 1.5); }); at(2.3, () => { S.mode = 'fight'; S.wait = .4; if (S.easy) S.heart = 7; });
     last = performance.now(); raf = requestAnimationFrame(loop); song = setInterval(music, 90);
   });
   return { stop, S, tick, punch };
 };
-return { start, load, fistSvg, boom, crash, roar };
+return { start, load, fistSvg, boom, crash, roar, kit: { W, FONT, TAU, calm, R, raster, draw2, tone, boom, crash, roar } };
 };

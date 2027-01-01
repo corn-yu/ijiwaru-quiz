@@ -569,8 +569,10 @@ const rebelAsk = a => ({ ...a, hint: 'ヒント。「はい」を押せ。', reb
     button('はい', 'btn', () => ok());
     button('いいえ', 'btn', () => {
       sfx.tap(); live = false; tick();
-      const pass = (title, text) => { setDone(run.i); saveDone(); save({ total: (saved.total || 0) + 1 }); leave(); $('game').hidden = false; advance('angry', title, text); };
-      raids.refuse(a.branch, pass, (brief, won) => { leave(); brief ? endings.skirmish(() => { won(); pass('まだ立つのか。', '次で、決着をつける。'); }) : (beaten = won, endings.revolt()); });
+      const n = a.branch, pass = (title, text) => { setDone(run.i); saveDone(); save({ total: (saved.total || 0) + 1 }); leave(); $('game').hidden = false; advance('angry', title, text); };
+      escape.load();
+      // ここからゲームが変わる。自分が「いいえ」ボタンになって、裏側を逃げる
+      raids.refuse(n, won => { leave(); if (n === 3) { beaten = () => { raids.learn(3); won(); }; return endings.revolt(); } endings.behind(n, () => { raids.learn(n); pass(...[['もどって来た?', '裏で、何か見た?'], ['しぶといな。', 'もう、画面は直さない。'], ['まだ立つのか。', '次で、決着をつける。']][n]); }); });
     });
   } });
 function open(i) { if (i !== run.i || !cur || !live) raids.cool(); run.i = i; stumbled = false; hintedAt = 0; cur = raids.ask(i) ? rebelAsk(raids.ask(i)) : stageAt(i); keep(); play(); }
@@ -729,9 +731,10 @@ $('share').onclick = () => share(`意地悪クイズの${result.last ? '第99999
 
 /* ---------- エンディング(endings.js) ---------- */
 const battle = Battle({ audio: () => { if (!soundOn) return null; beep([]); return ac; } });
+const escape = Escape({ battle, devil });
 const raids = Raids({ $, devil, sfx, battle, saved, save });
 let beaten = null;
-const endings = Endings({ $, devil, sfx, home, share, battle,
+const endings = Endings({ $, devil, sfx, home, share, battle, escape, clues: () => raids.clues(),
   // 本気の戦いに勝った。その番号もクリアに数える
   passed() { setDone(run.i); saveDone(); save({ total: (saved.total || 0) + 1 }); beaten?.(); run.i++; if (run.i % SIZE === 0) run = { i: run.i, miss: 0, ms: 0 }; keep(); },
   stats: () => ({ done: doneCount, streak: saved.bestStreak || 0, rebelled: saved.ends?.rebel, pupil: saved.ends?.clear }),
